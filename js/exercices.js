@@ -1,10 +1,11 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
  * Module : moteur d’exercices (leçons et défis chronométrés) et les 15 types d’exercices.
- * Règle pédagogique : un indice au premier échec, la correction expliquée au second.
+ * Règle pédagogique : un indice au premier échec, la correction expliquée au second,
+ * et chaque erreur est reprise à la fin de la leçon.
  */
 
 /* ===== SECTION : Constantes ===== */
@@ -14,7 +15,13 @@ const DECALAGE_DOIGT_Y = 60;
 const DECALAGE_FANTOME_Y = 74, DECALAGE_FANTOME_X = 46;
 // Tempo des exercices d’écoute et de rythme (noires par minute)
 const TEMPO_EXO = 80;
-const BRAVOS = ['Bravo {p} !', 'Super !', 'Génial !', 'Excellent !', 'Bien joué {p} !', 'Parfait !', 'Tu gères {p} !', 'Magnifique !'];
+// Encouragements ; certains s’accordent selon le genre choisi (fonctions)
+const BRAVOS = ['Bravo {p} !', 'Super !', 'Génial !', 'Excellent !', 'Bien joué {p} !', 'Parfait !', 'Tu gères {p} !', 'Magnifique !',
+  () => accord('Tu es un champion !', 'Tu es une championne !', 'Tu es un(e) champion(ne) !'),
+  () => accord('Quel musicien !', 'Quelle musicienne !', 'Quel(le) musicien(ne) !'),
+  () => accord('Tu es fort {p} !', 'Tu es forte {p} !', 'Tu es fort(e) {p} !')];
+// Nombre maximal de reprises d’un même exercice raté
+const REPRISES_MAX = 2;
 
 /* ===== SECTION : État de la session ===== */
 
@@ -109,7 +116,7 @@ function api(exo, zone) {
   return {
     zone: zone,
     defi: session.mode === 'defi',
-    consigne: (t) => { document.getElementById('exo-consigne').textContent = t; },
+    consigne: (t) => { colorer(document.getElementById('exo-consigne'), (exo.revu ? '🔁 ' : '') + t); },
     repondre: (bon, info) => repondre(exo, bon, info || {}),
     nettoyage: (f) => { session.nettoyer = f; }
   };
@@ -124,7 +131,9 @@ function repondre(exo, bon, info) {
   if (bon) {
     session.bons++; session.combo++; session.comboMax = Math.max(session.comboMax, session.combo);
     sonBravo(); vibrer(20);
-    let msg = avecPrenom(auHasard(BRAVOS));
+    const b = auHasard(BRAVOS);
+    let msg = avecPrenom(typeof b === 'function' ? b() : b);
+    if (exo.revu) msg = '🔁 Erreur rattrapée ! ' + msg;
     if (session.combo === 3 || session.combo === 5 || session.combo % 10 === 0) msg += ' 🔥 ' + session.combo + ' d’affilée !';
     if (info.correction) msg += ' ' + info.correction;
     afficherRetour(true, msg, 'Continuer', suivant, 1500);
@@ -132,7 +141,19 @@ function repondre(exo, bon, info) {
   }
   session.combo = 0;
   sonOups(); vibrer(80);
-  if (exo.essais === 0) session.erreurs++;
+  if (exo.essais === 0) {
+    session.erreurs++;
+    // Toute erreur est reprise à la fin de la leçon (une copie de l’exercice, même note)
+    if ((exo.revu || 0) < REPRISES_MAX) {
+      const copie = genererExo(exo.type, exo.p);
+      copie.revu = (exo.revu || 0) + 1;
+      if (exo.cible) { copie.cible = exo.cible; copie.cle = exo.cible; }
+      if (exo.valeur) copie.valeur = exo.valeur;
+      if (exo.motif) copie.motif = exo.motif;
+      session.file.push(copie);
+      session.aReprendre = (session.aReprendre || 0) + 1;
+    }
+  }
   exo.essais++;
   // Premier échec : un indice et un nouvel essai (si l’exercice le permet)
   if (exo.essais === 1 && info.reessayer) {
@@ -142,16 +163,8 @@ function repondre(exo, bon, info) {
     });
     return;
   }
-  // Second échec : la correction, et l’exercice revient à la fin de la leçon
-  if (session.reecrits < 4 && !exo.revu) {
-    const copie = genererExo(exo.type, exo.p);
-    copie.revu = true;
-    if (exo.cible) { copie.cible = exo.cible; copie.cle = exo.cible; }
-    if (exo.valeur) copie.valeur = exo.valeur;
-    session.file.push(copie);
-    session.reecrits++;
-  }
-  afficherRetour(false, info.correction || 'Ce n’est pas grave, on recommence plus tard !', 'Continuer', suivant);
+  // Second échec : la correction ; l’exercice reviendra à la fin de la leçon
+  afficherRetour(false, (info.correction || 'Ce n’est pas grave !') + ' On le reprendra à la fin.', 'Continuer', suivant);
   afficherCombo();
 }
 
@@ -176,7 +189,7 @@ function repondreDefi(exo, bon, info) {
 function afficherRetour(bon, texte, libelle, action, auto) {
   const r = document.getElementById('exo-retour');
   r.className = 'retour ' + (bon ? 'bon' : 'mauvais');
-  document.getElementById('exo-retour-texte').textContent = (bon ? '✔ ' : '✗ ') + texte;
+  colorer(document.getElementById('exo-retour-texte'), (bon ? '✔ ' : '✗ ') + texte);
   const b = document.getElementById('btn-exo-continuer');
   b.textContent = libelle;
   b.className = 'btn ' + (bon ? '' : 'rouge');
@@ -194,6 +207,11 @@ function suivant() {
   document.getElementById('exo-retour').classList.add('masque');
   session.index++;
   if (session.index >= session.file.length) { finirSession(); return; }
+  const ex = session.file[session.index];
+  if (ex.revu && !session.annonceReprise) {
+    session.annonceReprise = true;
+    toast('🔁 Maintenant, on reprend tes erreurs !');
+  }
   afficherExo();
 }
 
@@ -234,10 +252,14 @@ function nouvellePortee(zone, aria) {
 }
 
 // Crée une grille de boutons de réponse ; renvoie le conteneur.
-function grilleChoix(zone, libelles, surChoix) {
+// Les boutons sont présentés dans un ordre aléatoire (séries toujours différentes) ; surChoix reçoit l’index d’origine.
+function grilleChoix(zone, libelles, surChoix, garderOrdre) {
   const g = el('div', 'choix');
-  libelles.forEach((lib, i) => {
-    const b = bouton(lib, 'blanc', () => surChoix(i, b, lib));
+  const ordre = libelles.map((_, i) => i);
+  (garderOrdre ? ordre : melanger(ordre)).forEach(i => {
+    const lib = libelles[i];
+    const b = bouton('', 'blanc', () => surChoix(i, b, lib));
+    colorer(b, lib);
     g.appendChild(b);
   });
   zone.appendChild(g);
@@ -254,6 +276,16 @@ function nomsProposes(exo) {
   }
   if (!altere) return NOMS.slice();
   return NOMS.slice();
+}
+
+// Note correspondant à un nom choisi (« Sol », « Fa♯ »), dans l’octave la plus proche de la note de référence.
+function noteDuNom(nom, pRef) {
+  const rang = NOMS.indexOf(nom.replace(/[♯♭]/g, ''));
+  const a = /♯/.test(nom) ? 1 : (/♭/.test(nom) ? -1 : 0);
+  if (rang < 0) return { p: pRef, a: 0 };
+  let p = Math.floor(pRef / 7) * 7 + rang;
+  if (p - pRef > 3) p -= 7; else if (pRef - p > 3) p += 7;
+  return { p: p, a: a };
 }
 
 // Note jouée à l’écoute : écrite sur la portée et entendue.
@@ -296,7 +328,8 @@ const TYPES_EXO = {
     const ecart = n.p - 32;
     const indice = ecart === 0 ? 'La ligne jaune, c’est Sol… et ta note est posée dessus !' : 'La ligne jaune, c’est Sol. Compte les marches ' + (ecart > 0 ? 'en montant ⬆.' : 'en descendant ⬇.');
     grilleChoix(a.zone, nomsProposes(exo), (i, b, lib) => {
-      ecouterNote(n, 0.6);
+      // On entend la note choisie (et non la bonne réponse)
+      ecouterNote(lib === bonne ? n : noteDuNom(lib, n.p), 0.6);
       if (lib === bonne) { b.classList.add('juste'); a.repondre(true); }
       else {
         b.classList.add('faux');
@@ -470,6 +503,7 @@ const TYPES_EXO = {
     const lignes = el('div', 'ligne centre');
     lignes.appendChild(bouton('🔊 Écouter', 'bleu', ecouter));
     const go = bouton('▶ À toi', '', () => lancer());
+    go.dataset.principal = '1';
     lignes.appendChild(go);
     a.zone.appendChild(lignes); a.zone.appendChild(etat);
     const boiteTap = el('div', 'ligne centre'); boiteTap.appendChild(tap); a.zone.appendChild(boiteTap);
@@ -539,7 +573,7 @@ const TYPES_EXO = {
     const libelles = [nomNote(n.p, 0), nomNote(n.p, 1), nomNote(n.p, -1)];
     const bonne = n.a === 0 ? 0 : (n.a > 0 ? 1 : 2);
     grilleChoix(a.zone, libelles, (i, b) => {
-      ecouterNote(n, 0.6);
+      ecouterNote({ p: n.p, a: [0, 1, -1][i] }, 0.6);
       if (i === bonne) { b.classList.add('juste'); a.repondre(true); }
       else { b.classList.add('faux'); a.repondre(false, { indice: 'Regarde le petit signe juste avant la note (ou son absence).', correction: 'C’était ' + nomNote(n.p, n.a) + '.', correctionCourte: nomNote(n.p, n.a), reessayer: () => {} }); }
     });
@@ -575,6 +609,7 @@ const TYPES_EXO = {
     });
     a.zone.appendChild(zoneTuiles);
     const verif = bouton('Vérifier', 'large', () => verifier());
+    verif.dataset.principal = '1';
     verif.disabled = true;
     a.zone.appendChild(verif);
     // Place une tuile dans une case (la tuile déjà présente revient dans la réserve)
@@ -584,7 +619,7 @@ const TYPES_EXO = {
       b.classList.add('masque'); b.classList.remove('choisie'); choisie = null;
       boitesCases[i].textContent = b.textContent;
       boitesCases[i].className = 'case pleine';
-      ecouterNote(notes[i], 0.4);
+      ecouterNote(noteDuNom(b.textContent, notes[i].p), 0.4);
       verif.disabled = valeurs.some(v => !v);
     };
     boitesCases.forEach((c, i) => {
@@ -621,8 +656,9 @@ const TYPES_EXO = {
     const verifierNote = (rang, alt) => {
       if (fini) return;
       const bon = rang === ((n.p % 7) + 7) % 7 && (alt || 0) === (n.a || 0);
-      etat.textContent = 'J’ai entendu : « ' + NOMS[rang] + (SYMBOLE_ALT[String(alt || 0)] || '') + ' »';
-      ecouterNote(n, 0.6);
+      const dite = NOMS[rang] + (SYMBOLE_ALT[String(alt || 0)] || '');
+      colorer(etat, 'J’ai entendu : « ' + dite + ' »');
+      ecouterNote(bon ? n : noteDuNom(dite, n.p), 0.6);
       if (bon) { fini = true; a.repondre(true); return; }
       a.repondre(false, { indice: 'J’ai entendu ' + NOMS[rang] + '. Regarde bien, puis redis-le.', correction: 'C’était ' + nomRepere(n.p, n.a) + '.', correctionCourte: nomNote(n.p, n.a), reessayer: () => { etat.textContent = 'Je t’écoute…'; } });
       if (exo.essais >= 2 || a.defi) fini = true;
@@ -639,7 +675,9 @@ const TYPES_EXO = {
     if (session.ecoute && session.ecoute.actif) { etat.textContent = '🎤 Je t’écoute…'; return; }
     etat.textContent = 'Autorise le micro, puis parle 🎤';
     session.ecoute = new EcouteVocale((note) => { if (session && session.surVoix) session.surVoix(note); }, (e) => {
-      if (e === 'ecoute') etat.textContent = '🎤 Je t’écoute…';
+      if (e === 'ecoute' || e === 'relance') etat.textContent = '🎤 Je t’écoute…';
+      if (e === 'parle') etat.textContent = '👂 Je t’entends…';
+      if (e === 'micro') { etat.textContent = 'Micro occupé : utilise les boutons.'; boutons(); }
       if (e === 'refus') { etat.textContent = 'Micro refusé : utilise les boutons.'; boutons(); }
       if (e === 'reseau') etat.textContent = 'Pas de connexion pour la voix : utilise les boutons.';
     });
@@ -652,7 +690,7 @@ const TYPES_EXO = {
     const midiCible = midiDuPas(n.p, n.a);
     a.consigne('Joue cette note au saxophone 🎷');
     dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: n.a, d: 4 }], { largeurMin: 260 });
-    const aff = creerAccordeur(a.zone);
+    const aff = creerAccordeur(a.zone, midiCible);
     const l = el('div', 'ligne centre');
     l.appendChild(bouton('🔊 Écouter la note', 'bleu petit', () => ecouterNote(n, 1.2)));
     l.appendChild(bouton('Passer (pas de sax)', 'blanc petit', () => { fini = true; arreterMicro(); suivantSansErreur(); }));
@@ -745,30 +783,72 @@ function creerPaves(zone, notes, surAppui) {
   return paves;
 }
 
-// Crée l’affichage de l’accordeur (aiguille, nom de la note, volume) ; renvoie {maj(info), message(t)}.
-function creerAccordeur(zone) {
-  const boite = el('div', '');
-  const etat = el('p', 'entendu');
-  etat.appendChild(el('span', 'micro-actif', 'Micro actif'));
-  const nom = el('div', 'grande-note', '…');
-  const cadran = el('div', 'aiguille-boite');
-  cadran.appendChild(el('div', 'zone-juste')); cadran.appendChild(el('div', 'centre'));
-  const aiguille = el('div', 'aiguille'); cadran.appendChild(aiguille);
-  const niveau = el('div', 'niveau-son'); const nv = el('div'); niveau.appendChild(nv);
+// Crée l’accordeur visuel ; renvoie {maj(info), message(t)}.
+// Une jauge horizontale porte le nom des notes : plus le son joué est grave, plus la barre reste à gauche ;
+// plus il est aigu, plus elle va vers la droite. La note à atteindre (cible, numéro MIDI écrit) est marquée en vert.
+function creerAccordeur(zone, cible) {
+  const ETENDUE = 6;   // demi-tons affichés de chaque côté du centre
+  const boite = el('div', 'accordeur');
+  const haut = el('div', 'accordeur-haut');
+  const etat = el('span', 'micro-actif', 'Micro actif');
+  const nom = el('span', 'note-jouee', '…');
+  haut.appendChild(etat); haut.appendChild(nom);
+  const jauge = el('div', 'jauge');
+  const piste = el('div', 'jauge-piste');
+  const rempli = el('div', 'jauge-rempli');
+  const point = el('div', 'jauge-point');
+  piste.appendChild(rempli);
+  const graduations = el('div', 'jauge-graduations');
+  jauge.appendChild(piste); jauge.appendChild(graduations);
+  piste.appendChild(point);
   const msg = el('p', 'entendu', 'Joue une note longue et régulière.');
-  [etat, nom, cadran, niveau, msg].forEach(x => boite.appendChild(x));
+  const niveau = el('div', 'niveau-son'); const nv = el('div'); const seuilTrait = el('span', 'seuil'); niveau.appendChild(nv); niveau.appendChild(seuilTrait);
+  [haut, jauge, msg, niveau].forEach(x => boite.appendChild(x));
   zone.appendChild(boite);
+  let centre = cible || 67;
+  // Dessine les graduations : un trait par demi-ton, le nom sous chaque note naturelle, la cible en vert
+  const graduer = () => {
+    vider(graduations);
+    for (let m = centre - ETENDUE; m <= centre + ETENDUE; m++) {
+      const n = noteDuMidi(m);
+      const x = 100 * (m - centre + ETENDUE) / (2 * ETENDUE);
+      const t = el('span', 'grad' + (n.a ? ' diese' : '') + (m === cible ? ' cible' : ''), n.a ? '' : NOMS[((n.p % 7) + 7) % 7]);
+      t.style.left = x + '%';
+      if (!n.a && m !== cible) t.style.color = COULEURS_NOTES[((n.p % 7) + 7) % 7];
+      graduations.appendChild(t);
+    }
+    piste.querySelectorAll('.repere-cible').forEach(x => x.remove());
+    if (cible) { const c = el('div', 'repere-cible'); c.style.left = (100 * (cible - centre + ETENDUE) / (2 * ETENDUE)) + '%'; piste.appendChild(c); }
+  };
+  graduer();
+  const textes = { calibrage: 'Chut… je mesure le bruit de la pièce.', rien: 'Je n’entends rien : rapproche-toi du micro (ou monte la sensibilité dans les réglages).', bruit: 'J’entends du bruit, pas une note nette.' };
   return {
     maj(info) {
       nv.style.width = Math.min(100, info.volume * 900) + '%';
-      if (info.midiEcrit === null) { aiguille.style.transform = 'rotate(0deg)'; aiguille.style.opacity = 0.3; return; }
+      seuilTrait.style.left = Math.min(100, (info.seuil || 0) * 900) + '%';
+      if (info.continu === null || info.continu === undefined) {
+        point.style.opacity = 0.25;
+        if (textes[info.etat]) msg.textContent = textes[info.etat];
+        return;
+      }
+      // Sans cible (sax libre), la jauge se recentre sur la note jouée
+      if (!cible && Math.abs(info.continu - centre) > ETENDUE - 1) { centre = Math.round(info.continu); graduer(); }
+      const x = Math.max(0, Math.min(100, 100 * (info.continu - centre + ETENDUE) / (2 * ETENDUE)));
+      point.style.opacity = 1;
+      point.style.left = x + '%';
+      rempli.style.width = x + '%';
       const n = noteDuMidi(info.midiEcrit);
       nom.textContent = nomRepere(n.p, n.a);
-      aiguille.style.opacity = 1;
-      aiguille.style.transform = 'rotate(' + Math.max(-45, Math.min(45, info.cents * 0.9)) + 'deg)';
-      aiguille.style.background = Math.abs(info.cents) <= 12 ? '#58a700' : (Math.abs(info.cents) <= 25 ? '#ff9600' : '#ea2b2b');
+      nom.style.color = COULEURS_NOTES[((n.p % 7) + 7) % 7];
+      const ecart = cible ? info.continu - cible : info.cents / 100;
+      const couleur = Math.abs(ecart) <= 0.25 ? '#58a700' : (Math.abs(ecart) <= 1.2 ? '#ff9600' : '#ea2b2b');
+      rempli.style.background = couleur; point.style.background = couleur;
+      if (cible) msg.textContent = Math.abs(ecart) <= 0.3 ? '✔ C’est la bonne note, tiens-la !' : (ecart < 0 ? '⬆ Plus aigu : monte vers la droite' : '⬇ Plus grave : redescends vers la gauche');
+      else msg.textContent = Math.abs(info.cents) <= 12 ? '✔ Juste' : (info.cents < 0 ? 'Un peu bas ⬆' : 'Un peu haut ⬇');
     },
-    message(t) { msg.textContent = t; }
+    message(t) { msg.textContent = t; },
+    // Change la note à atteindre (suivi d’un morceau)
+    viser(m) { cible = m; centre = m; graduer(); }
   };
 }
 

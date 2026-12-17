@@ -1,5 +1,5 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -189,7 +189,8 @@ function basculerSuiviSax() {
   const montrer = () => {
     const s = lecture.suivi;
     const n = s.notes[s.k].e.notes[0];
-    titre.textContent = 'Joue : ' + nomRepere(n.p, n.a) + ' (' + (s.k + 1) + '/' + s.notes.length + ')';
+    colorer(titre, 'Joue : ' + nomRepere(n.p, n.a) + ' (' + (s.k + 1) + '/' + s.notes.length + ')');
+    aff.viser(midiDuPas(n.p, n.a));
     lecture.rendu.groupes.forEach((g, j) => g.classList.toggle('joue', j === s.notes[s.k].i));
     const x = lecture.rendu.mp.xNote(s.notes[s.k].e.debut);
     curseurLecture(lecture.svg).setAttribute('x', x - 10);
@@ -318,7 +319,10 @@ async function demarrerVoix() {
   if (voixDisponible()) {
     voix.ecoute = new EcouteVocale(recevoirNoteVoix, (e) => {
       if (e === 'ecoute') etat.textContent = '🎤 Je t’écoute' + (voix.ecoute && voix.ecoute.local ? ' (sur l’appareil)' : '') + '… Lis la note bleue.';
+      if (e === 'parle') etat.textContent = '👂 Je t’entends…';
+      if (e === 'relance') etat.textContent = '🎤 Je t’écoute toujours…';
       if (e === 'refus') etat.textContent = 'Micro refusé : utilise les boutons.';
+      if (e === 'micro') etat.textContent = 'Le micro est occupé par une autre appli : ferme-la, ou utilise les boutons.';
       if (e === 'reseau') etat.textContent = 'La voix a besoin d’internet ici : utilise les boutons.';
     });
     try { await voix.ecoute.demarrer(); } catch (err) { etat.textContent = err.message; }
@@ -446,20 +450,26 @@ function dessinerOreille() {
   const part = { temps: oreille.partition.temps, evenements: evs.map((e, i) => {
     const rang = notesPhrase.indexOf(e);
     const visible = !e.notes.length || rang < oreille.k;
-    // Notes à trouver : à peine visibles (aide) en mode normal, invisibles en mode expert
-    return { debut: e.debut - debut, d: e.d, notes: e.notes, opacite: visible ? 1 : (oreille.expert ? 0 : 0.1) };
+    // Notes à trouver : totalement invisibles (sinon on pourrait les lire au lieu de les écouter)
+    return { debut: e.debut - debut, d: e.d, notes: e.notes, opacite: visible ? 1 : 0, cachee: !visible };
   }), fin: oreille.partition.temps * 4 };
   const boite = el('div', 'defile');
   const svg = svgEl('svg', { class: 'portee', role: 'img', 'aria-label': 'Phrase à retrouver' });
   boite.appendChild(svg); c.appendChild(boite);
-  dessinerPartition(svg, part, { largeurCroche: 30, echelle: reglages.zoom, mesuresMin: 2, couleur: (i) => (part.evenements[i].notes.length && notesPhrase.indexOf(evs[i]) < oreille.k ? '#58a700' : undefined) });
+  const rendu = dessinerPartition(svg, part, { largeurCroche: 30, echelle: reglages.zoom, mesuresMin: 2, couleur: (i) => (part.evenements[i].notes.length && notesPhrase.indexOf(evs[i]) < oreille.k ? '#58a700' : undefined) });
+  // Un « ? » au milieu de la portée pour chaque note à trouver (sans indiquer sa hauteur)
+  part.evenements.forEach((e, i) => {
+    if (!e.cachee) return;
+    const t = svgEl('text', { x: rendu.mp.xNote(e.debut), y: yDuPas(34) + 6, class: 'nom', fill: notesPhrase.indexOf(evs[i]) === oreille.k ? '#1899d6' : '#bbb' });
+    t.textContent = '?'; svg.appendChild(t);
+  });
   const l = el('div', 'ligne centre');
   l.appendChild(bouton('🔊 Écouter la phrase', 'bleu', ecouterPhrase));
   l.appendChild(bouton('💡 Note suivante', 'blanc petit', () => { const n = notesPhrase[oreille.k].notes[0]; jouerNote(midiDuPas(n.p, n.a), 0.8); oreille.erreurs++; }));
   const bSax = bouton(oreille.sax ? '🎷 Sax : oui' : '🎷 Répondre au sax', 'blanc petit', () => { oreille.sax = !oreille.sax; if (!oreille.sax) arreterMicro(); dessinerOreille(); });
   bSax.setAttribute('aria-pressed', oreille.sax ? 'true' : 'false');
   l.appendChild(bSax);
-  const bExp = bouton(oreille.expert ? '⭐ Expert : oui' : '⭐ Mode expert', 'blanc petit', () => { oreille.expert = !oreille.expert; dessinerOreille(); });
+  const bExp = bouton(oreille.expert ? '⭐ Expert : toute la gamme' : '⭐ Mode expert', 'blanc petit', () => { oreille.expert = !oreille.expert; dessinerOreille(); });
   bExp.setAttribute('aria-pressed', oreille.expert ? 'true' : 'false');
   l.appendChild(bExp);
   c.appendChild(l);
@@ -588,41 +598,42 @@ function afficherAccordeur() {
 
 /* ===== SECTION : Repères ===== */
 
-// Page mémo : lignes, interlignes, phares, durées, silences, altérations, doigtés.
+let ongletRepere = 0;
+
+// Page mémo en onglets (pas de longue page à faire défiler) : lignes, phares, durées, silences, altérations, doigtés.
 function afficherReperes() {
   const c = document.getElementById('reperes-contenu');
   vider(c);
-  c.appendChild(el('h2', '', 'REPÈRES 📌'));
+  const onglets = [];
   const bloc = (titre, notes, texte, opts) => {
     const carte = el('div', 'carte');
-    carte.appendChild(el('h3', '', titre));
     if (notes) {
       const svg = svgEl('svg', { class: 'portee', role: 'img', 'aria-label': titre });
       dessinerNotesSimples(svg, notes, Object.assign({ noms: true, largeurMin: 320, espacement: 58 }, opts || {}));
       carte.appendChild(svg);
-      const ecoute = notes.filter(n => !n.silence);
-      if (ecoute.length && !(opts && opts.muet)) carte.appendChild(bouton('🔊 Écouter', 'bleu petit', () => { assurerAudio(); chargerInstrument(reglages.instrument).then(() => jouerSuite(ecoute.map(n => ({ p: n.p, a: n.a || 0 })), 100)); }));
     }
-    if (texte) texte.forEach(t => carte.appendChild(el('p', '', t)));
-    c.appendChild(carte);
+    if (texte) texte.forEach(t => carte.appendChild(colorer(el('p'), t)));
+    const ecoute = (notes || []).filter(n => !n.silence);
+    if (ecoute.length && !(opts && opts.muet)) carte.appendChild(bouton('🔊 Écouter', 'bleu petit', () => { assurerAudio(); chargerInstrument(reglages.instrument).then(() => jouerSuite(ecoute.map(n => ({ p: n.p, a: n.a || 0 })), 100)); }));
+    onglets.push({ titre: titre, carte: carte });
   };
-  bloc('Les lignes', [30, 32, 34, 36, 38].map(p => ({ p: p, d: 4 })), ['De bas en haut : Mi – Sol – Si – Ré – Fa.']);
-  bloc('Les interlignes', [31, 33, 35, 37].map(p => ({ p: p, d: 4 })), ['De bas en haut : Fa – La – Do – Mi.']);
-  bloc('Tes trois phares', [{ p: 28, d: 4 }, { p: 32, d: 4 }, { p: 34, d: 4 }], ['Do grave : le petit trait sous la portée.', 'Sol : la ligne entourée par la clé de sol.', 'Si : la ligne du milieu.']);
-  bloc('Les durées', DUREES.map(x => ({ p: 34, d: x.d })), DUREES.map(x => x.nom + ' = ' + x.temps), { noms: false, espacement: 52, muet: true });
-  bloc('Les silences', DUREES.map(x => ({ silence: true, d: x.d })), DUREES.map(x => x.silence + ' = ' + x.temps), { noms: false, espacement: 52, muet: true });
-  bloc('Les altérations', [{ p: 31, a: 1, d: 4 }, { p: 34, a: -1, d: 4 }], ['♯ dièse : un demi-ton plus aigu.', '♭ bémol : un demi-ton plus grave.', '♮ bécarre : annule le dièse ou le bémol.']);
-  const doigtes = el('div', 'carte');
-  doigtes.appendChild(el('h3', '', 'Doigtés de base (sax alto)'));
-  const ul = el('ul');
-  ['Si : index gauche.', 'La : index + majeur gauches.', 'Sol : index + majeur + annulaire gauches.', 'Do aigu : majeur gauche seul.',
+  bloc('Lignes', [30, 32, 34, 36, 38].map(p => ({ p: p, d: 4 })), ['Les 5 lignes, de bas en haut : Mi – Sol – Si – Ré – Fa.']);
+  bloc('Interlignes', [31, 33, 35, 37].map(p => ({ p: p, d: 4 })), ['Les 4 interlignes, de bas en haut : Fa – La – Do – Mi.']);
+  bloc('Phares', [{ p: 28, d: 4 }, { p: 32, d: 4 }, { p: 34, d: 4 }], ['Do grave : le petit trait sous la portée.', 'Sol : la ligne entourée par la clé de sol.', 'Si : la ligne du milieu.']);
+  bloc('Durées', DUREES.map(x => ({ p: 34, d: x.d })), DUREES.map(x => x.nom + ' = ' + x.temps), { noms: false, espacement: 52, muet: true });
+  bloc('Silences', DUREES.map(x => ({ silence: true, d: x.d })), DUREES.map(x => x.silence + ' = ' + x.temps), { noms: false, espacement: 52, muet: true });
+  bloc('♯ ♭ ♮', [{ p: 31, a: 1, d: 4 }, { p: 34, a: -1, d: 4 }], ['♯ dièse : un demi-ton plus aigu.', '♭ bémol : un demi-ton plus grave.', '♮ bécarre : annule le dièse ou le bémol.']);
+  bloc('Doigtés', null, ['Si : index gauche.', 'La : index + majeur gauches.', 'Sol : index + majeur + annulaire gauches.', 'Do aigu : majeur gauche seul.',
     'Fa : main gauche (3 doigts) + index droit.', 'Mi : main gauche + index et majeur droits.', 'Ré : les six doigts.', 'Do grave : les six doigts + grosse clé du petit doigt droit.',
-    'Notes aiguës (Ré aigu et au-dessus) : mêmes doigtés + clé d’octave (pouce gauche).', 'Fa♯ : comme Fa, mais majeur droit au lieu de l’index.']
-    .forEach(t => ul.appendChild(el('li', '', t)));
-  doigtes.appendChild(ul);
-  c.appendChild(doigtes);
-  const tr = el('div', 'carte');
-  tr.appendChild(el('h3', '', 'Pourquoi le son est différent ?'));
-  tr.appendChild(el('p', '', 'Le saxophone alto est en mi♭ : quand tu lis un Do, le son réel est un Mi♭, plus grave. L’appli joue le vrai son du sax alto (réglable dans les réglages).'));
-  c.appendChild(tr);
+    'Ré aigu et au-dessus : mêmes doigtés + clé d’octave (pouce gauche).', 'Fa♯ : comme Fa, mais majeur droit au lieu de l’index.']);
+  bloc('Sax alto', null, ['Le saxophone alto est en mi♭ : quand tu lis un Do, le son réel est un Mi♭, plus grave.', 'L’appli joue le vrai son du sax alto (réglable dans les réglages).']);
+  const barre = el('div', 'onglets');
+  onglets.forEach((o, i) => {
+    const b = bouton(o.titre, 'blanc petit', () => { ongletRepere = i; afficherReperes(); });
+    b.setAttribute('aria-pressed', i === ongletRepere ? 'true' : 'false');
+    barre.appendChild(b);
+  });
+  c.appendChild(barre);
+  c.appendChild((onglets[ongletRepere] || onglets[0]).carte);
+  const l = el('div', 'ligne'); l.appendChild(bouton('🖨️ Fiches mémo à imprimer', 'jaune petit', () => montrerVue('fiches'))); c.appendChild(l);
 }

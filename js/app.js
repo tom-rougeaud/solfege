@@ -1,5 +1,5 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -9,19 +9,19 @@
 /* ===== SECTION : Navigation ===== */
 
 const TITRES = {
-  bienvenue: 'SOLFÈGE SAX', accueil: 'SOLFÈGE SAX', parcours: 'PARCOURS', tuto: 'LEÇON', exo: 'EXERCICE', fin: 'BRAVO',
+  bienvenue: '', accueil: '', fiches: 'FICHES MÉMO', parcours: 'PARCOURS', tuto: 'LEÇON', exo: 'EXERCICE', fin: 'BRAVO',
   defis: 'DÉFIS', voix: 'À VOIX HAUTE', morceaux: 'MORCEAUX', lecteur: 'LECTEUR', oreille: 'À L’OREILLE', sable: 'COMPOSITEUR',
   accordeur: 'SAX LIBRE', reperes: 'REPÈRES', reglages: 'RÉGLAGES', apropos: 'À PROPOS', confidentialite: 'CONFIDENTIALITÉ'
 };
 // Écrans principaux (sans bouton retour) et écran parent des autres
 const PRINCIPAUX = ['accueil', 'parcours', 'morceaux', 'sable', 'bienvenue'];
-const PARENTS = { tuto: 'parcours', fin: 'parcours', lecteur: 'morceaux', confidentialite: 'apropos' };
+const PARENTS = { tuto: 'parcours', fin: 'parcours', lecteur: 'morceaux', confidentialite: 'apropos', fiches: 'reperes' };
 let vueActuelle = null;
 let dernierEcranHorsJeu = 'accueil';
 
 // Affiche un écran et prépare son contenu.
 function montrerVue(nom) {
-  if (!TITRES[nom]) nom = 'accueil';
+  if (TITRES[nom] === undefined) nom = 'accueil';
   // On quitte proprement l’écran précédent (sons, micro, voix)
   if (vueActuelle === 'lecteur' && nom !== 'lecteur') { if (lecture.lecteur) lecture.lecteur.arreter(); arreterSuiviSax(); }
   if (vueActuelle === 'sable' && nom !== 'sable' && sable.lecteur) sable.lecteur.arreter();
@@ -42,7 +42,7 @@ function montrerVue(nom) {
   window.scrollTo(0, 0);
   const preparer = {
     accueil: afficherAccueil, parcours: afficherParcours, defis: afficherDefis, voix: afficherVoix, morceaux: afficherMorceaux,
-    oreille: afficherOreille, sable: dessinerSable, accordeur: afficherAccordeur, reperes: afficherReperes, reglages: afficherReglages,
+    oreille: afficherOreille, sable: dessinerSable, accordeur: afficherAccordeur, reperes: afficherReperes, reglages: afficherReglages, fiches: afficherFiches,
     apropos: () => { document.getElementById('version-app').textContent = APP_VERSION; }
   };
   if (preparer[nom] && !(nom === 'oreille' && oreille.enCours)) preparer[nom]();
@@ -53,6 +53,18 @@ function montrerVue(nom) {
 function retour() {
   if (vueActuelle === 'oreille' && document.querySelector('#oreille-contenu .paves')) { afficherOreille(); return; }
   montrerVue(PARENTS[vueActuelle] || 'accueil');
+}
+
+/* ===== SECTION : Logo « Solfax » (le S est un saxophone stylisé) ===== */
+
+// Dessine le logo dans un SVG de 300 × 90.
+function dessinerLogo(svg) {
+  vider(svg);
+  // Le saxophone en forme de S (dessin original, texte SVG statique sans donnée saisie)
+  svg.insertAdjacentHTML('beforeend', '<g stroke-linecap="round" fill="none"><path d="M47 9 C 36 3, 16 6, 15 22" stroke="#e0a800" stroke-width="9"/><path d="M47 9 C 36 3, 16 6, 15 22" stroke="#ffc800" stroke-width="5"/><path d="M15 22 C 13 40, 46 38, 47 58 C 48 74, 38 82, 26 80" stroke="#e0a800" stroke-width="15"/><path d="M15 22 C 13 40, 46 38, 47 58 C 48 74, 38 82, 26 80" stroke="#ffc800" stroke-width="10"/></g><path d="M28 87 C 14 86, 4 76, 1 60 L 19 57 C 19 68, 24 72, 30 73 Z" fill="#ffc800" stroke="#e0a800" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="10" cy="58.5" rx="9.5" ry="3.2" fill="#e0a800" transform="rotate(-9 10 58.5)"/><rect x="45" y="5" width="12" height="7" rx="2.5" fill="#3c3c3c" transform="rotate(12 51 8)"/><g fill="#fff" stroke="#e0a800" stroke-width="1.2"><circle cx="20" cy="34" r="2.6"/><circle cx="30" cy="40" r="2.6"/><circle cx="39" cy="46" r="2.6"/><circle cx="45" cy="57" r="2.6"/><circle cx="43" cy="68" r="2.6"/></g>');
+  const t = svgEl('text', { x: 58, y: 74, 'font-family': 'Chewy, sans-serif', 'font-size': 74, fill: '#58cc02' });
+  t.textContent = 'olfax';
+  svg.appendChild(t);
 }
 
 /* ===== SECTION : Mascotte « Croche » (dessin original) ===== */
@@ -87,7 +99,7 @@ function afficherAccueil() {
   const h = new Date().getHours();
   const salut = h < 12 ? 'Bonjour' : (h < 18 ? 'Salut' : 'Bonsoir');
   const serie = serieActuelle();
-  document.getElementById('accueil-salut').textContent = salut + (reglages.prenom ? ' ' + reglages.prenom : '') + ' ! ' + (serie > 1 ? '🔥 ' + serie + ' jours d’affilée, continue !' : 'Prêt(e) pour un peu de musique ?');
+  document.getElementById('accueil-salut').textContent = salut + (reglages.prenom ? ' ' + reglages.prenom : '') + ' ! ' + (serie > 1 ? '🔥 ' + serie + ' jours d’affilée, continue !' : accord('Prêt', 'Prête', 'Prêt(e)') + ' pour un peu de musique ?');
   const auj = progres.jour.date === aujourdHui() ? progres.jour.xp : 0;
   document.getElementById('accueil-objectif-texte').textContent = '🎯 Objectif du jour : ' + Math.min(auj, reglages.objectifJour) + ' / ' + reglages.objectifJour + ' XP';
   document.getElementById('accueil-objectif').style.width = Math.min(100, 100 * auj / reglages.objectifJour) + '%';
@@ -106,6 +118,10 @@ function preparerBienvenue() {
     reglages.main = b.dataset.main;
     document.querySelectorAll('#vue-bienvenue [data-main]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
   }));
+  document.querySelectorAll('#vue-bienvenue [data-genre]').forEach(b => b.addEventListener('click', () => {
+    reglages.genre = b.dataset.genre;
+    document.querySelectorAll('#vue-bienvenue [data-genre]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  }));
   document.getElementById('btn-commencer').addEventListener('click', () => {
     const champ = document.getElementById('saisie-prenom');
     const p = champ.value.trim().replace(/\s+/g, ' ').slice(0, 20);
@@ -121,11 +137,17 @@ function preparerBienvenue() {
 /* ===== SECTION : Réglages ===== */
 
 // Construit la page des réglages.
+let ongletReglage = 0;
 function afficherReglages() {
   const c = document.getElementById('reglages-contenu');
   vider(c);
-  c.appendChild(el('h2', '', 'RÉGLAGES ⚙️'));
-  const carte = (titre) => { const k = el('div', 'carte'); k.appendChild(el('h3', '', titre)); c.appendChild(k); return k; };
+  // Onglets : une seule carte visible à la fois (pas de longue page)
+  const noms = ['🙂 Toi', '🔊 Sons', '🎤 Micro', '👁️ Affichage', '💾 Données'];
+  const barre = el('div', 'onglets');
+  noms.forEach((n, i) => { const b = bouton(n, 'blanc petit', () => { ongletReglage = i; afficherReglages(); }); b.setAttribute('aria-pressed', i === ongletReglage ? 'true' : 'false'); barre.appendChild(b); });
+  c.appendChild(barre);
+  let compteur = 0;
+  const carte = (titre) => { const k = el('div', 'carte'); k.appendChild(el('h3', '', titre)); if (compteur++ === ongletReglage) c.appendChild(k); return k; };
 
   // Toi
   const toi = carte('Toi');
@@ -133,6 +155,14 @@ function afficherReglages() {
   const prenom = el('input'); prenom.type = 'text'; prenom.id = 'reg-prenom'; prenom.maxLength = 20; prenom.autocomplete = 'off'; prenom.spellcheck = false; prenom.value = reglages.prenom;
   prenom.addEventListener('change', () => { reglages.prenom = prenom.value.trim().slice(0, 20); sauverReglages(); });
   toi.appendChild(prenom);
+  toi.appendChild(el('p', 'champ', 'Tu es…'));
+  const trio = el('div', 'trio');
+  [['g', '👦 Un garçon'], ['f', '👧 Une fille'], ['a', '🙂 Autre']].forEach(([v, t]) => {
+    const b = bouton(t, 'blanc', () => { reglages.genre = v; sauverReglages(); afficherReglages(); });
+    b.setAttribute('aria-pressed', reglages.genre === v ? 'true' : 'false'); trio.appendChild(b);
+  });
+  toi.appendChild(trio);
+  toi.appendChild(el('p', 'consigne-sable', 'Sert seulement à accorder les mots (« prêt », « prête » ou « prêt(e) »).'));
   toi.appendChild(el('p', 'champ', 'Main avec laquelle tu écris'));
   const duo = el('div', 'duo');
   [['droite', '✋ Droite'], ['gauche', '🤚 Gauche']].forEach(([v, t]) => {
@@ -332,6 +362,41 @@ function montrerMaj(reg) {
   document.getElementById('btn-maj').onclick = () => { majDemandee = true; if (reg.waiting) reg.waiting.postMessage('activer'); b.classList.add('masque'); };
 }
 
+/* ===== SECTION : Entrée et Espace = bouton principal ===== */
+
+// Bouton principal de l’écran affiché (celui que valident Entrée et Espace), ou null.
+function boutonPrincipal() {
+  const visible = (b) => b && !b.disabled && b.offsetParent !== null && !b.classList.contains('masque');
+  if (vueActuelle === 'exo') {
+    const r = document.getElementById('exo-retour');
+    if (!r.classList.contains('masque')) return document.getElementById('btn-exo-continuer');
+    const p = document.querySelector('#exo-zone [data-principal]');
+    return visible(p) ? p : null;
+  }
+  const ids = { tuto: 'btn-tuto-go', accueil: 'btn-continuer', bienvenue: 'btn-commencer', lecteur: 'lect-jouer', sable: 'sable-jouer', voix: 'voix-go' };
+  if (ids[vueActuelle]) { const b = document.getElementById(ids[vueActuelle]); return visible(b) ? b : null; }
+  const p = document.querySelector('#vue-' + vueActuelle + ' [data-principal]');
+  return visible(p) ? p : null;
+}
+
+// Entrée ou Espace : appuie sur le bouton principal (sauf pendant une saisie ou une fenêtre ouverte).
+function gererTouchePrincipale(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (Array.from(document.querySelectorAll('.fond-fenetre')).some(f => !f.classList.contains('masque'))) return;
+  const cible = e.target;
+  const saisie = cible && (cible.tagName === 'INPUT' && cible.type !== 'checkbox' && cible.type !== 'range' || cible.tagName === 'TEXTAREA' || cible.tagName === 'SELECT');
+  if (saisie && !(e.key === 'Enter' && vueActuelle === 'bienvenue')) return;
+  // Espace sert à taper le rythme pendant l’exercice de rythme
+  if (e.key === ' ' && vueActuelle === 'exo' && document.querySelector('#exo-zone .gros-tap:not(:disabled)')) return;
+  const b = boutonPrincipal();
+  if (!b) return;
+  // Dans les écrans à outils, un bouton choisi au clavier garde son propre effet
+  if (cible && cible.tagName === 'BUTTON' && cible !== b && !['exo', 'tuto', 'fin', 'accueil', 'bienvenue'].includes(vueActuelle)) return;
+  e.preventDefault();
+  b.click();
+}
+
 /* ===== SECTION : Démarrage ===== */
 
 // Message clair en cas d’erreur imprévue (sans détail technique).
@@ -358,6 +423,10 @@ function demarrer() {
   document.querySelectorAll('.fond-fenetre .fermer').forEach(b => b.addEventListener('click', () => fermerFenetre(b.closest('.fond-fenetre').id)));
   document.querySelectorAll('.fond-fenetre').forEach(f => f.addEventListener('click', (e) => { if (e.target === f) fermerFenetre(f.id); }));
   document.addEventListener('keydown', gererClavierFenetres);
+  document.addEventListener('keydown', gererTouchePrincipale);
+  dessinerLogo(document.getElementById('logo-entete'));
+  // Version prof : tout est débloqué, badge visible
+  if (MODE_PROF) { reglages.toutDebloquer = true; document.getElementById('badge-prof').classList.remove('masque'); document.title = 'Solfax – version prof'; }
   document.getElementById('btn-exo-quitter').addEventListener('click', quitterSession);
   // Installation
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inviteInstallation = e; });

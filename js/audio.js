@@ -1,16 +1,18 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
  * Module : sons (vrais instruments échantillonnés, synthèse de secours, métronome, sons du jeu).
- * Les échantillons (banque FluidR3_GM, licence CC BY 3.0) sont dans sons/*.js, chargés à la demande.
+ * Saxophone : vrais enregistrements de MTG (Freesound, CC BY 3.0), une note par demi-ton, justesse corrigée.
+ * Piano et guitare : banque FluidR3_GM (CC BY 3.0). Fichiers dans sons/*.js, chargés à la demande.
+ * Notes courtes (croches, noires) : le son est coupé avec un fondu rapide, comme un coup de langue.
  */
 
 /* ===== SECTION : Instruments ===== */
 
 const INSTRUMENTS = {
-  saxophone: { nom: 'Saxophone alto', fichier: 'sons/saxophone.js', relache: 0.08, boucle: [1.0, 2.4] },
+  saxophone: { nom: 'Saxophone alto (vrai)', fichier: 'sons/saxophone.js', relache: 0.07, boucle: [1.0, 2.7] },
   piano: { nom: 'Piano', fichier: 'sons/piano.js', relache: 0.3 },
   guitare: { nom: 'Guitare classique', fichier: 'sons/guitare.js', relache: 0.25 },
   synthe: { nom: 'Son doux (synthèse)', fichier: null, relache: 0.15 }
@@ -20,6 +22,7 @@ let ctxAudio = null, sortieAudio = null;
 // Tampons décodés : instrument → Map(numéro MIDI du son réel → AudioBuffer)
 const tamponsAudio = {};
 const chargementsAudio = {};
+const justesseAudio = {};
 // Sons importés par l’élève (gardés en mémoire seulement) : instrument → {tampon, midiRef}
 const sonsImportes = {};
 
@@ -81,6 +84,8 @@ function chargerInstrument(nom) {
   chargementsAudio[nom] = (async () => {
     if (!(window.SONS && window.SONS[nom])) await chargerScript(ins.fichier);
     const brut = window.SONS[nom], carte = new Map();
+    // Écart de justesse mesuré sur chaque enregistrement (demi-tons), corrigé à la lecture
+    justesseAudio[nom] = (window.SONS_JUSTESSE && window.SONS_JUSTESSE[nom]) || {};
     await Promise.all(Object.keys(brut).map(async k => {
       try { carte.set(Number(k), await decoder(base64VersOctets(brut[k]))); } catch (e) { /* échantillon ignoré */ }
     }));
@@ -109,7 +114,8 @@ function jouerNote(midiEcrit, duree, quand, options) {
   if (carte) {
     let proche = null, ecart = 99;
     carte.forEach((_, k) => { if (Math.abs(k - m) < Math.abs(ecart)) { ecart = m - k; proche = k; } });
-    return jouerTampon(carte.get(proche), ecart, duree, t0, vol, INSTRUMENTS[nom], nom === 'saxophone');
+    const corr = (justesseAudio[nom] && justesseAudio[nom][proche]) || 0;
+    return jouerTampon(carte.get(proche), ecart - corr, duree, t0, vol, INSTRUMENTS[nom], nom === 'saxophone');
   }
   if (nom !== 'synthe') chargerInstrument(nom);
   return jouerSynthe(frequence(m), duree, t0, vol);

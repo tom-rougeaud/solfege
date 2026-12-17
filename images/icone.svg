@@ -1,12 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<!-- Projet : Solfège Sax · Icône · Auteur : Tom Rougeaud · Licence : CC BY-NC 4.0 · Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic) -->
-  <rect width="512" height="512" rx="112" fill="#58cc02"/>
-  <g stroke="#ffffff" stroke-opacity=".35" stroke-width="10" stroke-linecap="round">
-    <line x1="70" y1="176" x2="442" y2="176"/><line x1="70" y1="226" x2="442" y2="226"/><line x1="70" y1="276" x2="442" y2="276"/><line x1="70" y1="326" x2="442" y2="326"/><line x1="70" y1="376" x2="442" y2="376"/>
-  </g>
-  <ellipse cx="226" cy="352" rx="62" ry="46" fill="#ffffff" transform="rotate(-20 226 352)"/>
-  <rect x="270" y="128" width="20" height="226" rx="10" fill="#ffffff"/>
-  <path d="M286 132 q82 30 72 116 q-22 -52 -72 -50 z" fill="#ffffff"/>
-  <circle cx="206" cy="344" r="9" fill="#3c3c3c"/><circle cx="240" cy="332" r="9" fill="#3c3c3c"/>
-  <path d="M206 368 q22 16 42 -6" fill="none" stroke="#3c3c3c" stroke-width="8" stroke-linecap="round"/>
+<!-- Projet : Solfax · Icône (S en forme de saxophone) · Auteur : Tom Rougeaud · Licence : CC BY-NC 4.0 · Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic) -->
+<rect width="512" height="512" rx="112" fill="#58cc02"/>
+<g transform="translate(126 50) scale(4.6)"><g stroke-linecap="round" fill="none"><path d="M47 9 C 36 3, 16 6, 15 22" stroke="#e0a800" stroke-width="9"/><path d="M47 9 C 36 3, 16 6, 15 22" stroke="#ffc800" stroke-width="5"/><path d="M15 22 C 13 40, 46 38, 47 58 C 48 74, 38 82, 26 80" stroke="#e0a800" stroke-width="15"/><path d="M15 22 C 13 40, 46 38, 47 58 C 48 74, 38 82, 26 80" stroke="#ffc800" stroke-width="10"/></g><path d="M28 87 C 14 86, 4 76, 1 60 L 19 57 C 19 68, 24 72, 30 73 Z" fill="#ffc800" stroke="#e0a800" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="10" cy="58.5" rx="9.5" ry="3.2" fill="#e0a800" transform="rotate(-9 10 58.5)"/><rect x="45" y="5" width="12" height="7" rx="2.5" fill="#3c3c3c" transform="rotate(12 51 8)"/><g fill="#fff" stroke="#e0a800" stroke-width="1.2"><circle cx="20" cy="34" r="2.6"/><circle cx="30" cy="40" r="2.6"/><circle cx="39" cy="46" r="2.6"/><circle cx="45" cy="57" r="2.6"/><circle cx="43" cy="68" r="2.6"/></g></g>
 </svg>

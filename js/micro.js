@@ -1,26 +1,29 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
  * Module : micro.
- * 1) Détection de la note jouée au saxophone (algorithme YIN), analysée sur l’appareil, sans enregistrement.
- * 2) Reconnaissance des noms de notes dits à voix haute (API vocale du navigateur), en continu :
- *    seuls les noms de notes sont retenus, tous les autres mots et bruits sont ignorés.
+ * 1) Détection de la note jouée au saxophone (ou chantée), algorithme YIN, analysée sur l’appareil, sans enregistrement.
+ *    Porte de bruit adaptative : le bruit de la pièce est mesuré au démarrage ; un son bref ou non musical est ignoré.
+ * 2) Reconnaissance des noms de notes dits à voix haute (API vocale du navigateur), en continu et relancée
+ *    automatiquement ; seuls les noms de notes sont retenus, les autres mots et bruits sont ignorés.
  */
 
-/* ===== SECTION : Détection de hauteur (saxophone) ===== */
+/* ===== SECTION : Détection de hauteur ===== */
 
-// Fréquences cherchées : de 110 Hz (sous le ré♭ grave du sax alto) à 1300 Hz
-const FREQ_MIN = 110, FREQ_MAX = 1300;
-// Seuil de YIN : plus petit = plus exigeant sur la netteté du son
-const SEUIL_YIN = 0.15;
-// Nombre d’analyses identiques d’affilée pour valider une note (≈ 0,13 s)
-const IMAGES_STABLES = 4;
+// Fréquences cherchées : de 65 Hz (voix grave) à 1500 Hz (aigus du sax)
+const FREQ_MIN = 65, FREQ_MAX = 1500;
+// Seuil de YIN : plus petit = son plus « net » exigé (le bruit n’est pas net)
+const SEUIL_YIN = 0.14;
+// Nombre d’analyses identiques d’affilée pour valider une note (≈ 0,17 s)
+const IMAGES_STABLES = 5;
+// Durée de mesure du bruit de la pièce au démarrage (ms)
+const CALIBRAGE_MS = 700;
 
-const micro = { flux: null, analyseur: null, tampon: null, actif: false, rappel: null, derniere: null, compte: 0, image: 0 };
+const micro = { flux: null, analyseur: null, tampon: null, actif: false, rappel: null, derniere: null, compte: 0, image: 0, fond: 0, debut: 0, mesures: [], silenceDepuis: 0 };
 
-// Estime la fréquence fondamentale d’un tampon audio (YIN) ; renvoie -1 si le son n’est pas net.
+// Estime la fréquence fondamentale d’un tampon audio (YIN) ; renvoie {f, nettete} ou null si le son n’est pas net.
 function detecterFrequence(buf, sr) {
   const tauMin = Math.floor(sr / FREQ_MAX), tauMax = Math.min(Math.floor(sr / FREQ_MIN), Math.floor(buf.length / 2) - 1);
   const W = buf.length - tauMax;
@@ -38,14 +41,15 @@ function detecterFrequence(buf, sr) {
   for (let t = tauMin; t <= tauMax; t++) {
     if (dn[t] < SEUIL_YIN) { while (t + 1 <= tauMax && dn[t + 1] < dn[t]) t++; tau = t; break; }
   }
-  if (tau < 0) return -1;
+  if (tau < 1) return null;
   // Interpolation parabolique pour une fréquence plus précise
   const a = dn[tau - 1] || dn[tau], b = dn[tau], c = dn[tau + 1] || dn[tau];
   const decal = (a + c - 2 * b) ? (a - c) / (2 * (a + c - 2 * b)) : 0;
-  return sr / (tau + decal);
+  return { f: sr / (tau + decal), nettete: 1 - b };
 }
 
-// Allume le micro et appelle rappel({midiEcrit, cents, stable, volume}) à chaque analyse.
+// Allume le micro et appelle rappel(info) à chaque analyse.
+// info : {volume, seuil, midiEcrit (arrondi), continu (décimal), cents, stable, etat}
 async function demarrerMicro(rappel) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Le micro n’est pas disponible dans ce navigateur.');
   const c = assurerAudio();
@@ -53,14 +57,22 @@ async function demarrerMicro(rappel) {
   arreterMicro();
   // Pas de réduction de bruit : elle abîme les sons tenus des instruments
   micro.flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  try { await c.resume(); } catch (e) { /* déjà actif */ }
   const source = c.createMediaStreamSource(micro.flux);
   micro.analyseur = c.createAnalyser();
   micro.analyseur.fftSize = 2048;
   source.connect(micro.analyseur);
+  // Branche muette vers la sortie : certains navigateurs (Safari) n’analysent rien sans elle
+  const muet = c.createGain(); muet.gain.value = 0;
+  micro.analyseur.connect(muet); muet.connect(c.destination);
   micro.tampon = new Float32Array(micro.analyseur.fftSize);
   micro.actif = true; micro.rappel = rappel; micro.derniere = null; micro.compte = 0;
+  micro.debut = performance.now(); micro.mesures = []; micro.fond = 0; micro.silenceDepuis = performance.now();
   boucleMicro();
 }
+
+// Seuil de volume : le plus grand entre le réglage de sensibilité et 2,5 × le bruit de la pièce.
+function seuilMicro() { return Math.max(reglages.sensibilite, micro.fond * 2.5); }
 
 // Analyse le son en continu tant que le micro est actif.
 function boucleMicro() {
@@ -72,19 +84,36 @@ function boucleMicro() {
   let rms = 0;
   for (let i = 0; i < micro.tampon.length; i++) rms += micro.tampon[i] * micro.tampon[i];
   rms = Math.sqrt(rms / micro.tampon.length);
-  let info = { volume: rms, midiEcrit: null, cents: 0, stable: false };
-  // Porte de bruit : en dessous du seuil, on considère que personne ne joue
-  if (rms >= reglages.sensibilite) {
-    const f = detecterFrequence(micro.tampon, ctxAudio.sampleRate);
-    if (f > 0) {
-      const midiReel = 69 + 12 * Math.log2(f / 440);
-      const arrondi = Math.round(midiReel);
-      const ecrit = reglages.transposer ? arrondi + DECALAGE_ALTO : arrondi;
-      micro.compte = (micro.derniere === ecrit) ? micro.compte + 1 : 1;
-      micro.derniere = ecrit;
-      info = { volume: rms, midiEcrit: ecrit, cents: Math.round((midiReel - arrondi) * 100), stable: micro.compte >= IMAGES_STABLES };
-    } else { micro.compte = 0; micro.derniere = null; }
-  } else { micro.compte = 0; micro.derniere = null; }
+  const maintenant = performance.now();
+  // Calibrage : on écoute le bruit de la pièce pendant quelques instants
+  if (maintenant - micro.debut < CALIBRAGE_MS) {
+    micro.mesures.push(rms);
+    if (micro.rappel) micro.rappel({ volume: rms, seuil: reglages.sensibilite, midiEcrit: null, continu: null, cents: 0, stable: false, etat: 'calibrage' });
+    micro.image = requestAnimationFrame(boucleMicro);
+    return;
+  }
+  if (micro.mesures.length) {
+    const tri = micro.mesures.slice().sort((a, b) => a - b);
+    micro.fond = Math.min(0.03, tri[Math.floor(tri.length / 2)]);
+    micro.mesures = [];
+  }
+  const seuil = seuilMicro();
+  let info = { volume: rms, seuil: seuil, midiEcrit: null, continu: null, cents: 0, stable: false, etat: 'silence' };
+  if (rms >= seuil) {
+    micro.silenceDepuis = maintenant;
+    const r = detecterFrequence(micro.tampon, ctxAudio.sampleRate);
+    if (r) {
+      const midiReel = 69 + 12 * Math.log2(r.f / 440);
+      const continu = reglages.transposer ? midiReel + DECALAGE_ALTO : midiReel;
+      const arrondi = Math.round(continu);
+      micro.compte = (micro.derniere === arrondi) ? micro.compte + 1 : 1;
+      micro.derniere = arrondi;
+      info = { volume: rms, seuil: seuil, midiEcrit: arrondi, continu: continu, cents: Math.round((continu - arrondi) * 100), stable: micro.compte >= IMAGES_STABLES, etat: 'note' };
+    } else { micro.compte = 0; micro.derniere = null; info.etat = 'bruit'; }
+  } else {
+    micro.compte = 0; micro.derniere = null;
+    if (maintenant - micro.silenceDepuis > 4000) info.etat = 'rien';
+  }
   if (micro.rappel) micro.rappel(info);
   micro.image = requestAnimationFrame(boucleMicro);
 }
@@ -106,11 +135,15 @@ const MOTS_NOTES = {
   2: ['mi', 'mie', 'mis', 'mit', 'my', 'mii', 'mies', 'mee'],
   3: ['fa', 'fat', 'fas', 'far', 'fard', 'fah', 'phare'],
   4: ['sol', 'sole', 'sold', 'solde', 'saule', 'sols', 'soles', 'solle'],
-  5: ['la', 'las', 'lah', 'lat', 'lâ', 'laa'],
+  5: ['la', 'las', 'lah', 'lat', 'laa'],
   6: ['si', 'scie', 'six', 'ci', 'sci', 'sil', 'sie', 'cie', 'sis', 'scies', 'see', 'sit']
 };
 const MOT_VERS_NOTE = {};
 Object.keys(MOTS_NOTES).forEach(r => MOTS_NOTES[r].forEach(m => { MOT_VERS_NOTE[m] = Number(r); }));
+// Confiance minimale d’un résultat final (quand le navigateur la donne) : filtre les bruits mal compris
+const CONFIANCE_MIN = 0.3;
+// Sans aucune activité pendant ce temps, l’écoute est relancée (ms)
+const VEILLE_MAX = 8000;
 
 // Indique si le navigateur sait reconnaître la voix.
 function voixDisponible() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
@@ -128,10 +161,11 @@ function notesDansTexte(texte) {
 }
 
 // Écoute continue : appelle surNote({rang, a}) pour chaque nom de note dit, sans doublon.
+// surEtat reçoit : ecoute, parle, relance, refus, reseau, micro, arret.
 class EcouteVocale {
   constructor(surNote, surEtat) {
     this.surNote = surNote; this.surEtat = surEtat || (() => {});
-    this.actif = false; this.emis = {}; this.reco = null; this.local = false;
+    this.actif = false; this.emis = {}; this.provisoire = {}; this.reco = null; this.local = false; this.activite = 0; this.veille = null;
   }
 
   // Démarre l’écoute ; demande la reconnaissance sur l’appareil si le navigateur la propose.
@@ -139,51 +173,81 @@ class EcouteVocale {
     const R = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!R) throw new Error('La reconnaissance vocale n’est pas disponible ici. Essaie Chrome ou Edge, ou réponds avec les boutons.');
     this.actif = true;
-    const reco = new R();
-    reco.lang = 'fr-FR';
-    reco.continuous = true;
-    reco.interimResults = true;   // réagit dès le début du mot, sans attendre la fin de la phrase
-    reco.maxAlternatives = 3;
+    this.R = R;
     // Reconnaissance sur l’appareil (rien n’est envoyé) quand le navigateur le permet
     try {
-      if (typeof R.available === 'function' && 'processLocally' in reco) {
+      if (typeof R.available === 'function') {
         const dispo = await R.available({ langs: ['fr-FR'], processLocally: true });
-        if (dispo === 'available') { reco.processLocally = true; this.local = true; }
+        this.local = dispo === 'available';
       }
-    } catch (e) { /* option non prise en charge : reconnaissance du navigateur */ }
-    reco.onresult = (ev) => this.resultat(ev);
+    } catch (e) { this.local = false; }
+    this.lancer();
+    // Veille : si le navigateur s’est endormi sans prévenir, on relance l’écoute
+    this.veille = setInterval(() => { if (this.actif && Date.now() - this.activite > VEILLE_MAX) this.relancer(); }, 2000);
+  }
+
+  // Crée et démarre un nouvel objet de reconnaissance (plus fiable que de réutiliser l’ancien).
+  lancer() {
+    if (!this.actif) return;
+    const reco = new this.R();
+    reco.lang = 'fr-FR';
+    reco.continuous = true;
+    reco.interimResults = true;
+    reco.maxAlternatives = 3;
+    if (this.local && 'processLocally' in reco) reco.processLocally = true;
+    reco.onstart = () => { this.activite = Date.now(); this.surEtat('ecoute'); };
+    reco.onspeechstart = () => { this.activite = Date.now(); this.surEtat('parle'); };
+    reco.onresult = (ev) => { this.activite = Date.now(); this.resultat(ev); };
     reco.onerror = (ev) => {
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { this.actif = false; this.surEtat('refus'); }
       else if (ev.error === 'network') this.surEtat('reseau');
+      else if (ev.error === 'audio-capture') this.surEtat('micro');
     };
     reco.onend = () => {
+      if (this.reco !== reco) return;
       // Le navigateur coupe l’écoute après un silence : on la relance aussitôt
-      if (this.actif) setTimeout(() => { if (this.actif) { this.emis = {}; try { reco.start(); } catch (e) { /* déjà lancée */ } } }, 150);
-      else this.surEtat('arret');
+      if (this.actif) { this.surEtat('relance'); setTimeout(() => this.lancer(), 200); } else this.surEtat('arret');
     };
     this.reco = reco;
-    this.emis = {};
-    reco.start();
-    this.surEtat('ecoute');
+    this.emis = {}; this.provisoire = {};
+    this.activite = Date.now();
+    try { reco.start(); } catch (e) { setTimeout(() => this.relancer(), 500); }
   }
 
-  // Traite les résultats : n’envoie que les noms de notes nouveaux (les résultats provisoires sont mis à jour en direct).
+  // Arrête l’objet en cours et en relance un neuf.
+  relancer() {
+    const ancien = this.reco;
+    this.reco = null;
+    try { if (ancien) ancien.abort(); } catch (e) { /* déjà arrêté */ }
+    setTimeout(() => this.lancer(), 250);
+  }
+
+  // Traite les résultats. Un résultat provisoire n’est accepté que s’il reste identique deux fois de suite
+  // (un bruit change sans arrêt) ; un résultat final peu sûr est ignoré.
   resultat(ev) {
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const r = ev.results[i];
+      if (r.isFinal && r[0].confidence > 0 && r[0].confidence < CONFIANCE_MIN) continue;
       let notes = notesDansTexte(r[0].transcript);
-      // Si la meilleure proposition ne contient aucune note, on regarde les autres
       if (!notes.length) for (let k = 1; k < r.length; k++) { notes = notesDansTexte(r[k].transcript); if (notes.length) break; }
+      const cle = JSON.stringify(notes);
+      let acceptees = notes.length;
+      if (!r.isFinal) {
+        const stable = this.provisoire[i] === cle;
+        this.provisoire[i] = cle;
+        if (!stable) acceptees = Math.max(0, notes.length - 1);   // le dernier mot peut encore changer
+      }
       const deja = this.emis[i] || 0;
-      for (let k = deja; k < notes.length; k++) this.surNote(notes[k]);
-      this.emis[i] = Math.max(deja, notes.length);
+      for (let k = deja; k < acceptees; k++) this.surNote(notes[k]);
+      this.emis[i] = Math.max(deja, acceptees);
     }
   }
 
   // Arrête l’écoute.
   arreter() {
     this.actif = false;
-    try { if (this.reco) this.reco.abort(); } catch (e) { /* déjà arrêtée */ }
-    this.reco = null;
+    clearInterval(this.veille);
+    const r = this.reco; this.reco = null;
+    try { if (r) r.abort(); } catch (e) { /* déjà arrêtée */ }
   }
 }

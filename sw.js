@@ -1,5 +1,5 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -8,14 +8,14 @@
  */
 
 // Nom du cache, à changer à chaque mise à jour publiée
-const CACHE = 'solfege-sax-v2.0.0';
+const CACHE = 'solfege-sax-v2.1.0';
 // Fichiers indispensables, mis en cache dès l’installation (chemins relatifs pour GitHub Pages)
 const FICHIERS = [
-  './', './index.html', './manifest.json',
+  './', './index.html', './prof.html', './manifest.json', './sons/voix/liste.js',
   './js/outils.js', './js/musique.js', './js/portee.js', './js/audio.js', './js/lecteur.js', './js/micro.js',
-  './js/exercices.js', './js/parcours.js', './js/modes.js', './js/sable.js', './js/app.js',
+  './js/exercices.js', './js/parcours.js', './js/modes.js', './js/fiches.js', './js/sable.js', './js/app.js',
   './polices/chewy.woff2', './polices/nunito-700.woff2', './polices/nunito-900.woff2', './polices/musique.woff2',
-  './images/icone.svg', './images/icone-192.png', './images/icone-512.png', './images/icone-maskable-512.png',
+  './images/icone.svg', './images/logo.svg', './images/icone-192.png', './images/icone-512.png', './images/icone-maskable-512.png',
   './sons/saxophone.js'
 ];
 

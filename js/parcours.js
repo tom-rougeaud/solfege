@@ -1,5 +1,5 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -46,48 +46,66 @@ function notesConnues() {
 
 /* ===== SECTION : Carte du parcours ===== */
 
-// Dessine la carte : bandeaux de chapitres, sous-chapitres et chemins de leçons.
+let chapitreOuvert = null;
+
+// Parcours en deux niveaux pour éviter de longues pages : la grille des chapitres, puis les leçons d’un chapitre.
 function afficherParcours() {
   const carte = document.getElementById('carte-parcours');
   vider(carte);
   const actuelle = prochaineLecon();
-  let compteur = 0;
-  CONTENU.chapitres.forEach(ch => {
-    const bandeau = el('div', 'chapitre');
-    bandeau.style.setProperty('--c', ch.couleur[0]); bandeau.style.setProperty('--cf', ch.couleur[1]);
-    const total = ch.sous.reduce((s, sc) => s + sc.lecons.length, 0);
-    const faites = ch.sous.reduce((s, sc) => s + sc.lecons.filter(l => etoilesDe(l.id) > 0).length, 0);
-    bandeau.appendChild(el('h3', '', ch.emoji + ' ' + ch.titre));
-    bandeau.appendChild(el('p', '', ch.resume + ' · ' + faites + '/' + total));
-    carte.appendChild(bandeau);
-    ch.sous.forEach(sc => {
-      carte.appendChild(el('div', 'sous-chapitre', sc.titre));
-      const chemin = el('div', 'chemin');
-      sc.lecons.forEach(l => {
-        const i = compteur++;
-        const ouverte = leconOuverte(i);
-        const bloc = el('div', 'noeud-bloc');
-        // Chemin en zigzag, comme un sentier
-        bloc.style.transform = 'translateX(' + Math.round(Math.sin(i * 1.1) * 70) + 'px)';
-        const n = el('button', 'noeud' + (ouverte ? '' : ' verrou') + (i === actuelle ? ' actuel' : ''), ouverte ? l.emoji : '🔒');
-        n.type = 'button';
-        n.style.setProperty('--c', l.defi ? '#ffc800' : ch.couleur[0]);
-        n.style.setProperty('--cf', l.defi ? '#e0a800' : ch.couleur[1]);
-        n.setAttribute('aria-label', l.titre + (ouverte ? '' : ' (verrouillée)') + ', ' + etoilesDe(l.id) + ' étoiles sur 3');
-        n.addEventListener('click', () => {
-          if (!ouverte) { toast('🔒 Réussis d’abord la leçon précédente.'); return; }
-          ouvrirLecon(i);
-        });
-        bloc.appendChild(n);
-        bloc.appendChild(etoilesHtml(etoilesDe(l.id)));
-        bloc.appendChild(el('small', '', l.titre));
-        chemin.appendChild(bloc);
-      });
-      carte.appendChild(chemin);
+  if (chapitreOuvert === null) {
+    const grille = el('div', 'grille-chapitres');
+    CONTENU.chapitres.forEach((ch, ic) => {
+      const lecons = ch.sous.flatMap(sc => sc.lecons);
+      const faites = lecons.filter(l => etoilesDe(l.id) > 0).length;
+      const etoiles = lecons.reduce((t, l) => t + etoilesDe(l.id), 0);
+      const premier = LECONS.findIndex(x => x.chapitre === ch);
+      const ouvert = leconOuverte(premier);
+      const b = el('button', 'carte-chapitre' + (ouvert ? '' : ' verrou') + (LECONS[actuelle].chapitre === ch ? ' actuel' : ''));
+      b.type = 'button';
+      b.style.setProperty('--c', ch.couleur[0]); b.style.setProperty('--cf', ch.couleur[1]);
+      b.appendChild(el('span', 'emoji', ouvert ? ch.emoji : '🔒'));
+      b.appendChild(el('b', '', ch.titre));
+      const barre = el('span', 'mini-barre'); const r = el('span'); r.style.width = (100 * faites / lecons.length) + '%'; barre.appendChild(r);
+      b.appendChild(barre);
+      b.appendChild(el('small', '', faites + '/' + lecons.length + ' · ★ ' + etoiles));
+      b.setAttribute('aria-label', 'Chapitre ' + (ic + 1) + ' : ' + ch.titre + ', ' + faites + ' leçons sur ' + lecons.length);
+      b.addEventListener('click', () => { if (!ouvert) { toast('🔒 Termine d’abord le chapitre précédent.'); return; } chapitreOuvert = ic; afficherParcours(); });
+      grille.appendChild(b);
     });
+    carte.appendChild(grille);
+    return;
+  }
+  const ch = CONTENU.chapitres[chapitreOuvert];
+  const bandeau = el('div', 'chapitre');
+  bandeau.style.setProperty('--c', ch.couleur[0]); bandeau.style.setProperty('--cf', ch.couleur[1]);
+  const retourCh = bouton('← Chapitres', 'blanc petit', () => { chapitreOuvert = null; afficherParcours(); });
+  bandeau.appendChild(retourCh);
+  bandeau.appendChild(el('h3', '', ch.emoji + ' ' + ch.titre));
+  bandeau.appendChild(el('p', '', ch.resume));
+  carte.appendChild(bandeau);
+  ch.sous.forEach(sc => {
+    const ligne = el('div', 'rangee-lecons');
+    ligne.appendChild(el('div', 'sous-chapitre', sc.titre));
+    const noeuds = el('div', 'noeuds');
+    sc.lecons.forEach(l => {
+      const i = LECONS.findIndex(x => x.lecon === l);
+      const ouverte = leconOuverte(i);
+      const bloc = el('div', 'noeud-bloc');
+      const n = el('button', 'noeud' + (ouverte ? '' : ' verrou') + (i === actuelle ? ' actuel' : ''), ouverte ? l.emoji : '🔒');
+      n.type = 'button';
+      n.style.setProperty('--c', l.defi ? '#ffc800' : ch.couleur[0]);
+      n.style.setProperty('--cf', l.defi ? '#e0a800' : ch.couleur[1]);
+      n.setAttribute('aria-label', l.titre + (ouverte ? '' : ' (verrouillée)') + ', ' + etoilesDe(l.id) + ' étoiles sur 3');
+      n.addEventListener('click', () => { if (!ouverte) { toast('🔒 Réussis d’abord la leçon précédente.'); return; } ouvrirLecon(i); });
+      bloc.appendChild(n);
+      bloc.appendChild(etoilesHtml(etoilesDe(l.id)));
+      bloc.appendChild(el('small', '', l.titre));
+      noeuds.appendChild(bloc);
+    });
+    ligne.appendChild(noeuds);
+    carte.appendChild(ligne);
   });
-  // On fait défiler jusqu’à la leçon en cours
-  setTimeout(() => { const a = carte.querySelector('.noeud.actuel'); if (a) a.scrollIntoView({ block: 'center' }); }, 60);
 }
 
 // Petites étoiles (★ pleines et vides).
@@ -105,6 +123,7 @@ let leconEnCours = null;
 // Ouvre le tuto (ou la présentation du défi) d’une leçon.
 function ouvrirLecon(i) {
   leconEnCours = LECONS[i];
+  chapitreOuvert = CONTENU.chapitres.indexOf(leconEnCours.chapitre);
   const l = leconEnCours.lecon;
   montrerVue('tuto');
   document.getElementById('tuto-titre').textContent = l.emoji + ' ' + l.titre;
@@ -119,11 +138,11 @@ function ouvrirLecon(i) {
   if (l.defi) {
     const d = l.defi;
     [avecPrenom('C’est l’heure du défi {p} ! 🏆'), 'Trouve au moins ' + d.objectif + ' bonnes réponses en ' + d.duree + ' secondes.', 'Plus tu vas vite, plus tu gagnes d’étoiles. Une erreur fait perdre un peu de temps.']
-      .forEach(t => { ul.appendChild(el('li', '', t)); texteLu += t + ' '; });
+      .forEach(t => { ul.appendChild(colorer(el('li'), t)); texteLu += t + ' '; });
   } else {
     const t = l.tuto || { lignes: [] };
-    t.lignes.forEach(x => { ul.appendChild(el('li', '', x)); texteLu += x + ' '; });
-    if (t.repere) { repere.textContent = t.repere; repere.classList.remove('masque'); texteLu += 'Repère : ' + t.repere; }
+    t.lignes.forEach(x => { ul.appendChild(colorer(el('li'), x)); texteLu += x + ' '; });
+    if (t.repere) { colorer(repere, t.repere); repere.classList.remove('masque'); texteLu += 'Repère : ' + t.repere; }
     const svg = svgEl('svg', { class: 'portee', role: 'img', 'aria-label': 'Exemple sur la portée' });
     if (t.montrer) {
       const notes = t.montrer.map(lireNote);
@@ -149,7 +168,7 @@ function ouvrirLecon(i) {
       }
     }
   }
-  document.getElementById('btn-tuto-lire').onclick = () => parler(texteLu);
+  document.getElementById('btn-tuto-lire').onclick = () => lireVoix('tuto-' + l.id, texteLu);
   document.getElementById('btn-tuto-go').onclick = () => lancerLecon();
 }
 
@@ -180,6 +199,7 @@ function finirSession() {
     etoiles = s.erreurs === 0 ? 3 : (s.erreurs <= 2 ? 2 : 1);
     xp = 10 + etoiles * 2;
     titre = etoiles === 3 ? avecPrenom('PARFAIT {p} !') : avecPrenom('LEÇON TERMINÉE {p} !');
+    if (s.aReprendre) lignes.push('🔁 ' + s.aReprendre + ' erreur(s) reprise(s) en fin de leçon.');
   } else {
     const obj = s.objectif || 0;
     const ancien = progres.records[s.cleRecord] || 0;
@@ -187,7 +207,7 @@ function finirSession() {
     if (nouveauRecord) progres.records[s.cleRecord] = s.bons;
     etoiles = obj ? (s.bons >= obj + 6 ? 3 : (s.bons >= obj + 3 ? 2 : (s.bons >= obj ? 1 : 0))) : (s.bons >= 15 ? 3 : (s.bons >= 10 ? 2 : (s.bons >= 5 ? 1 : 0)));
     xp = Math.max(2, s.bons);
-    titre = etoiles ? avecPrenom('DÉFI RÉUSSI {p} !') : 'PRESQUE !';
+    titre = etoiles ? avecPrenom('DÉFI RÉUSSI {p} !') : accord('TU Y ES PRESQUE, CHAMPION !', 'TU Y ES PRESQUE, CHAMPIONNE !', 'TU Y ES PRESQUE !');
     if (obj && !etoiles) lignes.push('Il fallait ' + obj + ' bonnes réponses. Tu peux réessayer !');
     if (nouveauRecord) lignes.push('🏅 Nouveau record : ' + s.bons + ' !');
     else if (ancien) lignes.push('Ton record : ' + ancien);
@@ -229,6 +249,7 @@ function afficherFin(s, etoiles, xp, titre, lignes) {
     ligne.appendChild(bouton('↻ Rejouer', 'geant orange', () => demarrerSession(s.relance)));
     ligne.appendChild(bouton('⏱️ Défis', 'blanc', () => montrerVue('defis')));
   }
+  const principal = ligne.querySelector('.btn'); if (principal) principal.dataset.principal = '1';
   c.appendChild(ligne);
   if (etoiles > 0) { sonFanfare(); confettis(); } else sonOups();
   // Après une réussite, on propose l’installation (une seule fois, au bon moment)

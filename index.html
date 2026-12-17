@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
 Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
 Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
 -->
@@ -10,14 +10,14 @@ Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- CSP : aucune ressource distante. Scripts, polices et sons viennent tous du dossier de l’appli. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'">
-<meta name="description" content="Solfège Sax : apprendre à lire les notes et à jouer du saxophone alto, en s’amusant. Parcours progressif, défis, morceaux et compositeur.">
+<meta name="description" content="Solfax : apprendre à lire les notes et à jouer du saxophone alto, en s’amusant. Parcours progressif, défis, morceaux et compositeur.">
 <meta name="theme-color" content="#58cc02">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Solfège Sax">
+<meta name="apple-mobile-web-app-title" content="Solfax">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="images/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="images/icone.svg">
-<title>Solfège Sax – lire les notes et jouer du saxophone</title>
+<title>Solfax – solfège et saxophone alto en s’amusant</title>
 <style>
 /* ===== SECTION : Polices (fichiers locaux, aucune police distante) ===== */
 @font-face{font-family:"Chewy";src:url(polices/chewy.woff2) format("woff2");font-display:swap}
@@ -234,6 +234,100 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
   h2{font-size:1.45rem} .tuiles{grid-template-columns:1fr 1fr}
   #nav-bas button{font-size:.62rem}
 }
+
+/* ===== SECTION : Version 2.1 (mots clés, modes, jauge, fiches, mise en page compacte) ===== */
+.mot-cle{color:var(--bleu-f);font-weight:900}
+.mot-note{font-weight:900}
+.mot-nombre{color:var(--orange-f);font-weight:900}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.trio .btn{padding:8px 4px;font-size:.85rem}
+#logo-entete{flex:0 0 auto}
+#entete h1{font-size:1.2rem;color:var(--gris)}
+#badge-prof{background:#6e56cf;color:#fff}
+.ligne.compacte{margin:4px 0;gap:8px}
+.onglets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.onglets .btn{min-height:40px}
+.grille-outils{display:grid;gap:6px;margin:6px 0}
+.g3{grid-template-columns:repeat(3,1fr)} .g6{grid-template-columns:repeat(6,1fr)} .g7{grid-template-columns:repeat(7,1fr)}
+.grille-outils .btn{min-height:46px;padding:4px 2px;font-size:.7rem;flex-direction:column;gap:0;text-transform:none;letter-spacing:0;line-height:1.1}
+.grille-outils.g3 .btn{font-size:.8rem;flex-direction:row}
+.icone-outil{font-size:1.25rem;line-height:1.1}
+.clavier-noms .pave{min-width:0;min-height:46px;font-size:.95rem;padding:0}
+.panneau-sable{border-top:2px solid var(--bord);padding-top:4px}
+.onglets-sable{display:grid;grid-template-columns:repeat(3,1fr) auto auto;gap:6px}
+.onglets-sable .btn{padding:6px 6px;font-size:.78rem;letter-spacing:0}
+#sable-portee .portee{max-height:none}
+/* Accueil compact : 3 colonnes sur téléphone, 5 sur ordinateur */
+.tuiles{grid-template-columns:repeat(3,1fr);gap:8px}
+.tuile{min-height:92px;padding:8px 4px;font-size:.85rem;gap:4px}
+.tuile .emoji{width:46px;height:46px;font-size:1.6rem}
+.tuile small{display:none}
+@media (min-width:760px){.tuiles{grid-template-columns:repeat(5,1fr)} .tuile small{display:block}}
+/* Parcours : grille des chapitres */
+.grille-chapitres{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:760px){.grille-chapitres{grid-template-columns:repeat(4,1fr)}}
+.carte-chapitre{border:0;border-radius:var(--rayon);background:var(--c);box-shadow:0 5px 0 var(--cf);color:#fff;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font:900 .95rem var(--corps);cursor:pointer;min-height:118px;justify-content:center;text-align:center}
+.carte-chapitre .emoji{font-size:1.9rem}
+.carte-chapitre small{font-weight:700;opacity:.95}
+.carte-chapitre.verrou{background:#e5e5e5!important;box-shadow:0 5px 0 #cfcfcf!important;color:#999}
+.noeud.verrou{background:#e5e5e5!important;box-shadow:0 7px 0 #cfcfcf!important;color:#afafaf}
+.carte-chapitre.actuel{outline:5px solid rgba(255,200,0,.7);outline-offset:2px}
+.mini-barre{width:80%;height:8px;border-radius:5px;background:rgba(255,255,255,.35);overflow:hidden}
+.mini-barre span{display:block;height:100%;background:#fff}
+.rangee-lecons{margin:6px 0}
+.noeuds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.noeuds .noeud{width:62px;height:58px;font-size:1.6rem}
+.noeuds .noeud-bloc small{max-width:92px;font-size:.75rem}
+.chapitre .btn{float:right}
+/* Exercices et tutos sans défilement */
+#exo-zone .cadre-portee .portee,#tuto-portee .portee{width:100%;max-height:28vh}
+#exo-zone .cadre-portee{padding:2px}
+#exo-consigne{font-size:1.3rem;margin:8px 0 6px}
+.choix{margin:8px 0;gap:8px}
+.choix .btn{min-height:52px}
+#vue-tuto .tuto{padding:10px 14px}
+#btn-tuto-go{position:sticky;bottom:calc(var(--haut-nav) + env(safe-area-inset-bottom) + 6px);z-index:5}
+/* Jauge de l’accordeur : graves à gauche, aigus à droite, cible en vert */
+.accordeur-haut{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.note-jouee{font:400 2rem var(--titres);color:var(--bleu-f)}
+.jauge{margin:6px 0}
+.jauge-piste{position:relative;height:34px;border-radius:17px;background:var(--fond2);border:2px solid var(--bord);overflow:visible}
+.jauge-rempli{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:17px;background:var(--orange);opacity:.55;transition:width .1s}
+.jauge-point{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--orange);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .1s}
+.repere-cible{position:absolute;top:-6px;bottom:-6px;width:8px;margin-left:-4px;border-radius:4px;background:var(--vert);box-shadow:0 0 0 3px var(--vert-c)}
+.jauge-graduations{position:relative;height:24px;margin-top:4px}
+.grad{position:absolute;transform:translateX(-50%);font:900 .78rem var(--corps);white-space:nowrap}
+.grad::before{content:"";position:absolute;left:50%;top:-6px;width:2px;height:5px;background:#bbb}
+.grad.diese::before{height:3px}
+.grad.cible{color:#fff!important;background:var(--vert);border-radius:8px;padding:0 6px}
+.niveau-son{position:relative;overflow:visible}
+.niveau-son .seuil{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--rouge)}
+/* Fiches mémo (aperçu à l’écran et impression A4) */
+.fiche-a4{background:#fff;border:2px solid var(--bord);border-radius:8px;padding:14px;max-width:820px;margin:0 auto;font-size:.9rem}
+.fiche-entete{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--vert);padding-bottom:6px;margin-bottom:8px}
+.fiche-entete h2{margin:0;font-size:1.3rem} .fiche-entete p{margin:0;color:var(--gris)}
+.fiche-prenom{margin-left:auto!important;white-space:nowrap}
+.fiche-grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fiche-bloc{border:1.5px solid var(--bord);border-radius:10px;padding:6px 10px;break-inside:avoid}
+.fiche-bloc h3{font-size:1rem;margin:2px 0;color:var(--vert-f)}
+.fiche-bloc ul{margin:2px 0;padding-left:18px} .fiche-bloc li{margin:1px 0}
+.fiche-bloc .portee{width:100%;max-height:120px}
+.fiche-bloc .repere{padding:6px 8px;margin:4px 0;box-shadow:none;font-size:.85rem}
+.fiche-exo{margin-top:8px}
+.fiche-reponses{display:flex;justify-content:space-around;color:#999}
+.fiche-pied{text-align:center;color:#999;font-size:.75rem;margin-top:8px}
+#zone-impression{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body>*:not(#zone-impression){display:none!important}
+  #zone-impression{display:block}
+  #zone-impression .fiche-a4{border:0;padding:0;max-width:none;font-size:10.5pt}
+  .repere,.fiche-entete{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mot-cle,.mot-note,.mot-nombre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:420px){.fiche-grille{grid-template-columns:1fr}}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
@@ -244,7 +338,9 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
 <!-- ===== SECTION : Entête ===== -->
 <header id="entete">
   <button type="button" id="btn-retour" class="btn-icone masque" aria-label="Retour">←</button>
-  <h1 id="titre-vue">SOLFÈGE SAX</h1>
+  <svg id="logo-entete" viewBox="0 0 300 90" width="92" height="28" role="img" aria-label="Solfax"></svg>
+  <h1 id="titre-vue">SOLFAX</h1>
+  <span id="badge-prof" class="puce masque" title="Version prof : tout est débloqué">🎓 PROF</span>
   <span id="puce-serie" class="puce" title="Jours d’affilée">🔥 0</span>
   <span id="puce-xp" class="puce" title="Points d’expérience">⭐ 0</span>
 </header>
@@ -254,10 +350,16 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
   <!-- Bienvenue : première ouverture -->
   <section id="vue-bienvenue" class="vue masque" aria-labelledby="t-bienvenue">
     <div class="salut"><svg id="mascotte-bienvenue" viewBox="0 0 100 100" aria-hidden="true"></svg>
-      <div class="bulle"><h2 id="t-bienvenue">BIENVENUE !</h2><p>Je suis Croche. Je vais t’apprendre à lire les notes et à jouer du saxophone.</p></div></div>
+      <div class="bulle"><h2 id="t-bienvenue">BIENVENUE !</h2><p>Je suis Croche, la mascotte de <b>Solfax</b>. Je vais t’apprendre à lire les notes et à jouer du saxophone.</p></div></div>
     <div class="carte">
       <label class="champ" for="saisie-prenom">Ton prénom ou ton surnom</label>
       <input type="text" id="saisie-prenom" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false">
+      <p class="champ">Tu es…</p>
+      <div class="trio">
+        <button type="button" class="btn blanc" data-genre="g" aria-pressed="false">👦 Un garçon</button>
+        <button type="button" class="btn blanc" data-genre="f" aria-pressed="false">👧 Une fille</button>
+        <button type="button" class="btn blanc" data-genre="a" aria-pressed="true">🙂 Autre</button>
+      </div>
       <p class="champ">Tu écris avec quelle main ?</p>
       <p class="consigne-sable">Sur téléphone, je décale la note que tu déplaces pour que ton doigt ne la cache pas.</p>
       <div class="duo">
@@ -284,6 +386,7 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
       <button type="button" class="tuile" data-vue="sable" style="--c:var(--jaune);--cf:var(--jaune-f)"><span class="emoji">🎹</span>Compositeur<small>Crée ta musique</small></button>
       <button type="button" class="tuile" data-vue="accordeur" style="--c:#30a46c;--cf:#1f7a4f"><span class="emoji">🎷</span>Sax libre<small>Accordeur</small></button>
       <button type="button" class="tuile" data-vue="reperes" style="--c:var(--rouge);--cf:var(--rouge-f)"><span class="emoji">📌</span>Repères<small>Mémo des notes</small></button>
+      <button type="button" class="tuile" data-vue="fiches" style="--c:#6e56cf;--cf:#4f3ba8"><span class="emoji">🖨️</span>Fiches<small>À imprimer</small></button>
     </div>
   </section>
 
@@ -330,27 +433,24 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
   <!-- Liste des morceaux -->
   <section id="vue-morceaux" class="vue masque" aria-label="Morceaux"><div id="liste-morceaux"></div></section>
 
-  <!-- Lecteur audio -->
+  <!-- Lecteur audio (compact : tout tient sur un écran) -->
   <section id="vue-lecteur" class="vue masque" aria-labelledby="lecteur-titre">
-    <h2 id="lecteur-titre"></h2>
-    <p id="lecteur-info" class="consigne-sable"></p>
+    <h2 id="lecteur-titre" style="margin:0"></h2><p id="lecteur-info" class="consigne-sable" style="margin:0 0 6px"></p>
     <div id="lecteur-portee" class="defile"></div>
     <div class="progres-lecture" id="lecteur-progres" role="slider" aria-label="Position dans le morceau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div></div></div>
     <div class="commandes">
-      <button type="button" id="lect-jouer" class="btn geant">▶ Jouer</button>
-      <button type="button" id="lect-stop" class="btn blanc" aria-label="Revenir au début">⏮</button>
-      <button type="button" id="lect-boucle" class="btn blanc" aria-pressed="false">🔁 Boucle</button>
-      <button type="button" id="lect-metro" class="btn blanc" aria-pressed="false">🥁 Métronome</button>
-      <button type="button" id="lect-noms" class="btn blanc" aria-pressed="false">🔤 Noms</button>
+      <button type="button" id="lect-jouer" class="btn">▶ Jouer</button>
+      <button type="button" id="lect-stop" class="btn blanc petit" aria-label="Revenir au début">⏮</button>
+      <button type="button" id="lect-boucle" class="btn blanc petit" aria-pressed="false" aria-label="Boucle">🔁</button>
+      <button type="button" id="lect-metro" class="btn blanc petit" aria-pressed="false" aria-label="Métronome">🥁</button>
+      <button type="button" id="lect-noms" class="btn blanc petit" aria-pressed="false" aria-label="Noms des notes">🔤</button>
+      <label style="flex:1;min-width:150px">🐢 <input type="range" id="lect-tempo" min="40" max="180" step="2" aria-label="Tempo" style="flex:1"> <b id="lect-tempo-val"></b></label>
+      <select id="lect-instrument" aria-label="Instrument" style="width:auto;flex:1;min-width:140px"></select>
     </div>
-    <div class="commandes">
-      <label>🐢 <input type="range" id="lect-tempo" min="40" max="180" step="2" aria-label="Tempo"> 🐇 <b id="lect-tempo-val"></b></label>
-      <label>🎼 <select id="lect-instrument" aria-label="Instrument"></select></label>
-    </div>
-    <div class="ligne">
-      <button type="button" id="lect-sax" class="btn orange">🎷 Je joue avec mon sax</button>
-      <button type="button" id="lect-oreille" class="btn violet">👂 Refaire à l’oreille</button>
-      <button type="button" id="lect-composer" class="btn jaune">🎹 Modifier</button>
+    <div class="grille-outils g3">
+      <button type="button" id="lect-sax" class="btn orange petit">🎷 Avec mon sax</button>
+      <button type="button" id="lect-oreille" class="btn violet petit">👂 À l’oreille</button>
+      <button type="button" id="lect-composer" class="btn jaune petit">🎹 Modifier</button>
     </div>
     <div id="lect-suivi" class="carte masque" aria-live="polite"></div>
   </section>
@@ -358,24 +458,34 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
   <!-- À l’oreille -->
   <section id="vue-oreille" class="vue masque" aria-label="À l’oreille"><div id="oreille-contenu"></div></section>
 
-  <!-- Compositeur -->
+  <!-- Compositeur : la portée en haut, un seul panneau d’outils à la fois (pas de défilement) -->
   <section id="vue-sable" class="vue masque" aria-label="Compositeur">
-    <div class="ligne">
-      <input type="text" id="sable-titre" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Titre du morceau" placeholder="Titre de ton morceau" style="flex:1;min-width:160px">
-      <button type="button" id="sable-ouvrir" class="btn blanc petit">📂 Ouvrir</button>
-      <button type="button" id="sable-sauver" class="btn bleu petit">💾 Garder</button>
+    <div class="ligne compacte">
+      <input type="text" id="sable-titre" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Titre du morceau" placeholder="Titre de ton morceau" style="flex:1;min-width:140px">
+      <button type="button" id="sable-sauver-vite" class="btn bleu petit" aria-label="Garder mon morceau">💾</button>
     </div>
-    <p id="sable-aide" class="consigne-sable" aria-live="polite">Touche la portée pour poser une note. Appui long sur une note : la déplacer.</p>
+    <p id="sable-aide" class="consigne-sable" aria-live="polite">Touche la portée pour poser une note, ou touche un nom de note en bas. Appui long sur une note : la déplacer.</p>
     <div id="sable-portee" class="defile"></div>
-    <div class="palette" id="sable-durees" aria-label="Durée des notes"></div>
-    <div class="palette" id="sable-outils" aria-label="Outils"></div>
-    <div class="commandes">
-      <button type="button" id="sable-jouer" class="btn geant">▶ Jouer</button>
-      <button type="button" id="sable-stop" class="btn blanc" aria-label="Revenir au début">⏮</button>
-      <button type="button" id="sable-boucle" class="btn blanc" aria-pressed="false">🔁</button>
-      <button type="button" id="sable-metro" class="btn blanc" aria-pressed="false">🥁</button>
-      <label>🐢 <input type="range" id="sable-tempo" min="40" max="180" step="2" aria-label="Tempo"> 🐇 <b id="sable-tempo-val"></b></label>
-      <label>Mesure <select id="sable-mesure" aria-label="Temps par mesure"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
+    <div id="sable-onglets" class="onglets onglets-sable">
+      <button type="button" class="btn blanc petit" data-panneau="notes">🎵 Notes</button>
+      <button type="button" class="btn blanc petit" data-panneau="outils">🛠️ Outils</button>
+      <button type="button" class="btn blanc petit" data-panneau="tempo">🎚️ Tempo</button>
+      <button type="button" id="sable-jouer" class="btn petit">▶ Jouer</button>
+      <button type="button" id="sable-stop" class="btn blanc petit" aria-label="Revenir au début">⏮</button>
+    </div>
+    <div class="panneau-sable" data-nom="notes">
+      <div class="grille-outils g6" id="sable-durees" aria-label="Durée des notes"></div>
+      <div class="grille-outils g7" id="sable-fleches" aria-label="Altérations et flèches"></div>
+      <div class="grille-outils g7 clavier-noms" id="sable-clavier" aria-label="Ajouter une note par son nom"></div>
+    </div>
+    <div class="panneau-sable masque" data-nom="outils"><div class="grille-outils g6" id="sable-outils" aria-label="Outils"></div></div>
+    <div class="panneau-sable masque" data-nom="tempo">
+      <div class="commandes">
+        <button type="button" id="sable-boucle" class="btn blanc petit" aria-pressed="false">🔁 Boucle</button>
+        <button type="button" id="sable-metro" class="btn blanc petit" aria-pressed="false">🥁 Métronome</button>
+        <label>Mesure <select id="sable-mesure" aria-label="Temps par mesure"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
+      </div>
+      <label class="commandes">🐢 <input type="range" id="sable-tempo" min="40" max="180" step="2" aria-label="Tempo" style="flex:1"> 🐇 <b id="sable-tempo-val"></b></label>
     </div>
   </section>
 
@@ -385,6 +495,9 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
   <!-- Repères -->
   <section id="vue-reperes" class="vue masque texte-page" aria-label="Repères"><div id="reperes-contenu"></div></section>
 
+  <!-- Fiches mémo imprimables -->
+  <section id="vue-fiches" class="vue masque" aria-label="Fiches mémo"><div id="fiches-contenu"></div></section>
+
   <!-- Réglages -->
   <section id="vue-reglages" class="vue masque" aria-label="Réglages"><div id="reglages-contenu"></div></section>
 
@@ -392,12 +505,13 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
   <section id="vue-apropos" class="vue masque texte-page" aria-labelledby="t-apropos">
     <h2 id="t-apropos">À PROPOS</h2>
     <div class="carte">
-      <p><b>Solfège Sax</b>, version <span id="version-app"></span>. Une appli gratuite pour apprendre à lire les notes et à jouer du saxophone alto.</p>
+      <p><b>Solfax</b>, version <span id="version-app"></span>. Une appli gratuite pour apprendre à lire les notes et à jouer du saxophone alto.</p>
       <ul>
         <li>Conçu par Tom Rougeaud, avec l’aide de l’IA Claude Opus 5.5 (Anthropic).</li>
         <li>Licence : Creative Commons BY-NC 4.0 (partage autorisé, pas d’usage commercial).</li>
         <li>Notes écrites pour saxophone alto en mi♭ : le son réel est une sixte majeure plus grave (réglable).</li>
-        <li>Sons : banque FluidR3_GM (Frank Wen), licence CC BY 3.0, via gleitz/midi-js-soundfonts.</li>
+        <li>Saxophone : vrais enregistrements du pack « Sax Alto single notes » de MTG (Freesound), licence CC BY 3.0.</li>
+        <li>Piano et guitare : banque FluidR3_GM (Frank Wen), licence CC BY 3.0, via gleitz/midi-js-soundfonts.</li>
         <li>Polices : Chewy (Apache 2.0), Nunito (SIL OFL), et une police musicale dérivée de Bravura (SIL OFL, Steinberg).</li>
         <li>Morceaux : mélodies traditionnelles ou du domaine public, simplifiées.</li>
       </ul>
@@ -412,7 +526,7 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
     <h2 id="t-confid">CONFIDENTIALITÉ</h2>
     <div class="carte">
       <ul>
-        <li>Ton prénom, tes réglages, ta progression et tes morceaux sont gardés <b>uniquement sur cet appareil</b> (stockage du navigateur).</li>
+        <li>Ton prénom, ton genre (pour accorder les mots), tes réglages, ta progression et tes morceaux sont gardés <b>uniquement sur cet appareil</b> (stockage du navigateur).</li>
         <li>Aucun compte, aucune publicité, aucun traceur, aucune statistique.</li>
         <li><b>Micro pour le saxophone</b> : le son est analysé sur l’appareil, en direct. Rien n’est enregistré ni envoyé.</li>
         <li><b>Lecture à voix haute</b> : la reconnaissance de la voix est faite par ton navigateur. Selon le navigateur, ta voix peut être envoyée à son éditeur (par exemple Google pour Chrome, Apple pour Safari) pour être transformée en texte. Si le navigateur sait le faire sur l’appareil, l’appli le lui demande. Tu peux toujours répondre avec les boutons à la place.</li>
@@ -442,6 +556,7 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
     <button type="button" class="btn blanc large" data-vue="oreille">👂 À l’oreille</button>
     <button type="button" class="btn blanc large" data-vue="accordeur">🎷 Sax libre (accordeur)</button>
     <button type="button" class="btn blanc large" data-vue="reperes">📌 Repères</button>
+    <button type="button" class="btn blanc large" data-vue="fiches">🖨️ Fiches mémo à imprimer</button>
     <button type="button" class="btn blanc large" data-vue="reglages">⚙️ Réglages</button>
     <button type="button" class="btn blanc large" data-vue="apropos">ℹ️ À propos</button>
     <button type="button" class="btn blanc large" data-vue="confidentialite">🔒 Confidentialité</button>
@@ -673,6 +788,7 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
 }
 </script>
 
+<script src="sons/voix/liste.js"></script>
 <script src="js/outils.js"></script>
 <script src="js/musique.js"></script>
 <script src="js/portee.js"></script>
@@ -682,6 +798,7 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
 <script src="js/exercices.js"></script>
 <script src="js/parcours.js"></script>
 <script src="js/modes.js"></script>
+<script src="js/fiches.js"></script>
 <script src="js/sable.js"></script>
 <script src="js/app.js"></script>
 </body>

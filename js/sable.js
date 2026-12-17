@@ -1,5 +1,5 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -204,7 +204,7 @@ function dessinerSable() {
 }
 
 // Affiche un conseil sous le titre.
-function aideSable(t) { document.getElementById('sable-aide').textContent = t; }
+function aideSable(t) { colorer(document.getElementById('sable-aide'), t); }
 
 /* ===== SECTION : Gestes (poser, sélectionner, déplacer, effacer) ===== */
 
@@ -403,7 +403,17 @@ function retirerApercu() {
 
 /* ===== SECTION : Barre d’outils ===== */
 
-// Crée les boutons de durées (avec un petit dessin de la note) et les outils.
+// Petit bouton d’outil (icône + mot).
+function boutonOutil(parent, id, icone, texte, action, classe) {
+  const b = el('button', 'btn ' + (classe || 'blanc'));
+  b.type = 'button'; if (id) b.id = id;
+  b.appendChild(el('span', 'icone-outil', icone)); b.appendChild(el('span', '', texte));
+  b.addEventListener('click', action);
+  parent.appendChild(b);
+  return b;
+}
+
+// Crée les trois panneaux du compositeur (Notes, Outils, Tempo) : tout tient sans faire défiler.
 function construireOutilsSable() {
   const durees = document.getElementById('sable-durees');
   vider(durees);
@@ -411,41 +421,110 @@ function construireOutilsSable() {
     const b = el('button', 'btn blanc');
     b.type = 'button'; b.dataset.d = x.d;
     b.setAttribute('aria-label', x.nom + ', ' + x.temps);
-    const mini = svgEl('svg', { width: 36, height: 50, viewBox: '0 104 44 70', 'aria-hidden': 'true' });
+    const mini = svgEl('svg', { width: 30, height: 42, viewBox: '0 104 44 70', 'aria-hidden': 'true' });
     dessinerNotes(mini, 16, [{ p: 31, a: 0 }], x.d, {});
     b.appendChild(mini);
-    b.appendChild(el('span', '', x.temps.replace(' temps', 't').replace('½', '½')));
+    b.appendChild(el('span', '', x.temps.replace(' temps', 't')));
     b.addEventListener('click', () => choisirDuree(x.d));
     durees.appendChild(b);
   });
+  // Altérations et flèches (monter / descendre la note, note précédente / suivante)
+  const fleches = document.getElementById('sable-fleches');
+  vider(fleches);
+  boutonOutil(fleches, 'sable-diese', '♯', 'dièse', () => choisirAlteration(1));
+  boutonOutil(fleches, 'sable-bemol', '♭', 'bémol', () => choisirAlteration(-1));
+  boutonOutil(fleches, 'sable-naturel', '♮', 'naturel', () => choisirAlteration(0));
+  boutonOutil(fleches, null, '⬆', 'monter', () => changerHauteur(1));
+  boutonOutil(fleches, null, '⬇', 'descendre', () => changerHauteur(-1));
+  boutonOutil(fleches, null, '◀', 'avant', () => selectionVoisine(-1));
+  boutonOutil(fleches, null, '▶', 'après', () => selectionVoisine(1));
+  // Clavier des noms : touche « Sol » → un Sol est ajouté à la suite
+  const clavier = document.getElementById('sable-clavier');
+  vider(clavier);
+  NOMS.forEach((nom, rang) => {
+    const b = el('button', 'pave n' + rang, nom);
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Ajouter un ' + nom);
+    b.addEventListener('click', () => ajouterParNom(rang));
+    clavier.appendChild(b);
+  });
   const outils = document.getElementById('sable-outils');
   vider(outils);
-  const ajouter = (id, icone, texte, action, classe) => {
-    const b = el('button', 'btn ' + (classe || 'blanc'));
-    b.type = 'button'; b.id = id;
-    b.appendChild(el('span', 'glyphe-btn', icone)); b.appendChild(el('span', '', texte));
-    b.querySelector('.glyphe-btn').style.fontFamily = 'inherit';
-    b.querySelector('.glyphe-btn').style.fontSize = '22px';
-    b.addEventListener('click', action);
-    outils.appendChild(b);
-    return b;
-  };
-  ajouter('sable-diese', '♯', 'dièse', () => choisirAlteration(1), 'blanc');
-  ajouter('sable-bemol', '♭', 'bémol', () => choisirAlteration(-1), 'blanc');
-  ajouter('sable-naturel', '♮', 'naturel', () => choisirAlteration(0), 'blanc');
-  ajouter('sable-gomme', '🧽', 'gomme', basculerGomme);
-  ajouter('sable-suppr', '🗑️', 'supprimer', supprimerSelection);
-  ajouter('sable-annuler', '↶', 'annuler', annulerSable);
-  ajouter('sable-refaire', '↷', 'refaire', refaireSable);
-  ajouter('sable-plus', '➕', 'mesure', ajouterMesure, 'vert');
-  ajouter('sable-moins', '➖', 'mesure', retirerMesure);
-  ajouter('sable-nomsb', '🔤', 'noms', () => { sable.noms = !sable.noms; dessinerSable(); });
-  ajouter('sable-nouveau', '🆕', 'nouveau', nouvelleComposition);
-  ajouter('sable-export', '📤', 'exporter', exporterComposition);
-  ajouter('sable-import', '📥', 'importer', () => document.getElementById('sable-fichier').click());
+  boutonOutil(outils, 'sable-gomme', '🧽', 'gomme', basculerGomme);
+  boutonOutil(outils, 'sable-suppr', '🗑️', 'supprimer', supprimerSelection);
+  boutonOutil(outils, 'sable-annuler', '↶', 'annuler', annulerSable);
+  boutonOutil(outils, 'sable-refaire', '↷', 'refaire', refaireSable);
+  boutonOutil(outils, 'sable-plus', '➕', 'mesure', ajouterMesure, 'vert');
+  boutonOutil(outils, 'sable-moins', '➖', 'mesure', retirerMesure);
+  boutonOutil(outils, 'sable-nomsb', '🔤', 'noms', () => { sable.noms = !sable.noms; dessinerSable(); });
+  boutonOutil(outils, 'sable-nouveau', '🆕', 'nouveau', nouvelleComposition);
+  boutonOutil(outils, 'sable-ouvrir', '📂', 'ouvrir', fenetreOuvrir);
+  boutonOutil(outils, 'sable-sauver', '💾', 'garder', garderComposition, 'bleu');
+  boutonOutil(outils, 'sable-export', '📤', 'exporter', exporterComposition);
+  boutonOutil(outils, 'sable-import', '📥', 'importer', () => document.getElementById('sable-fichier').click());
   const f = el('input'); f.type = 'file'; f.accept = '.json,application/json'; f.id = 'sable-fichier'; f.className = 'masque';
   f.addEventListener('change', () => { importerComposition(f.files[0]); f.value = ''; });
   outils.appendChild(f);
+  // Onglets des panneaux
+  document.querySelectorAll('#sable-onglets [data-panneau]').forEach(b => b.addEventListener('click', () => montrerPanneauSable(b.dataset.panneau)));
+  montrerPanneauSable('notes');
+}
+
+// Affiche un seul panneau d’outils à la fois.
+function montrerPanneauSable(nom) {
+  document.querySelectorAll('.panneau-sable').forEach(p => p.classList.toggle('masque', p.dataset.nom !== nom));
+  document.querySelectorAll('#sable-onglets [data-panneau]').forEach(b => b.setAttribute('aria-pressed', b.dataset.panneau === nom ? 'true' : 'false'));
+}
+
+/* ===== SECTION : Écrire au clavier des noms et aux flèches ===== */
+
+// Ajoute une note par son nom, juste après la note sélectionnée (ou à la fin du morceau).
+function ajouterParNom(rang) {
+  assurerAudio();
+  const sel = sable.selection;
+  const derniere = sable.notes.reduce((m, n) => (n.debut + n.d > m.fin ? { fin: n.debut + n.d, p: n.p } : m), { fin: 0, p: 32 });
+  let c = sel ? sel.debut + sel.d : derniere.fin;
+  // Première case libre à partir de là (on écrit à la suite, pas en accord)
+  while (sable.notes.some(n => n.debut <= c && c < n.debut + n.d)) c++;
+  const ref = sel ? sel.p : derniere.p;
+  let p = Math.floor(ref / 7) * 7 + rang;
+  if (p - ref > 3) p -= 7; else if (ref - p > 3) p += 7;
+  p = Math.max(PAS_SABLE_MIN, Math.min(PAS_SABLE_MAX, p));
+  while (Math.floor(c / casesParMesure()) >= sable.mesures) sable.mesures++;
+  memoriser();
+  const n = poserNote(c, p, sable.alt, sable.duree);
+  if (!n) { sable.historique.pop(); return; }
+  sable.selection = n;
+  jouerNote(midiDuPas(n.p, n.a), secondes(n.d, sable.tempo) * 0.9);
+  dessinerSable(); sauverBrouillon();
+  const boite = document.getElementById('sable-portee');
+  suivreCurseur(boite, sable.rendu.mp.xNote(n.debut), reglages.zoom);
+}
+
+// Monte ou descend la note sélectionnée d’une marche (⬆ ⬇).
+function changerHauteur(sens) {
+  const n = sable.selection;
+  if (!n) { aideSable('Touche d’abord une note pour la sélectionner.'); return; }
+  let p = n.p + sens;
+  while (sable.notes.some(x => x !== n && x.debut === n.debut && x.p === p)) p += sens;
+  if (p < PAS_SABLE_MIN || p > PAS_SABLE_MAX) return;
+  memoriser();
+  n.p = p;
+  jouerNote(midiDuPas(n.p, n.a), 0.4);
+  aideSable(nomRepere(n.p, n.a) + (sens > 0 ? ' ⬆' : ' ⬇'));
+  dessinerSable(); sauverBrouillon();
+}
+
+// Sélectionne la note précédente ou suivante (◀ ▶).
+function selectionVoisine(sens) {
+  if (!sable.notes.length) return;
+  const tri = sable.notes.slice().sort((u, v) => u.debut - v.debut || u.p - v.p);
+  const i = sable.selection ? tri.indexOf(sable.selection) : (sens > 0 ? -1 : tri.length);
+  const n = tri[Math.max(0, Math.min(tri.length - 1, i + sens))];
+  sable.selection = n;
+  jouerNote(midiDuPas(n.p, n.a), 0.4);
+  dessinerSable();
+  suivreCurseur(document.getElementById('sable-portee'), sable.rendu.mp.xNote(n.debut), reglages.zoom);
 }
 
 // Met en évidence les outils actifs.
@@ -598,7 +677,7 @@ function exporterComposition() {
 async function importerComposition(fichier) {
   try {
     const d = await lireFichierJson(fichier);
-    if (!d || d.app !== APP_NOM || d.type !== 'composition') throw new Error('Ce fichier n’est pas un morceau de Solfège Sax.');
+    if (!d || d.app !== APP_NOM || d.type !== 'composition') throw new Error('Ce fichier n’est pas un morceau de Solfax.');
     const c = nettoyerComposition(d.composition);
     if (!c) throw new Error('Morceau illisible.');
     c.id = null;
@@ -631,15 +710,17 @@ function initSable() {
   tempo.addEventListener('input', () => { sable.tempo = Number(tempo.value); document.getElementById('sable-tempo-val').textContent = tempo.value; sable.lecteur.tempoChange(); sauverBrouillon(); });
   document.getElementById('sable-mesure').addEventListener('change', (e) => changerMesure(Number(e.target.value)));
   document.getElementById('sable-titre').addEventListener('input', (e) => { sable.titre = e.target.value.slice(0, 40); sauverBrouillon(); });
-  document.getElementById('sable-sauver').addEventListener('click', garderComposition);
-  document.getElementById('sable-ouvrir').addEventListener('click', fenetreOuvrir);
+  document.getElementById('sable-sauver-vite').addEventListener('click', garderComposition);
   // Raccourcis clavier (ordinateur) : Suppr, Ctrl+Z, Ctrl+Y
   document.addEventListener('keydown', (e) => {
     if (vueActuelle !== 'sable' || e.target.tagName === 'INPUT') return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); supprimerSelection(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); annulerSable(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); refaireSable(); }
-    if (e.key === ' ') { e.preventDefault(); sable.lecteur.basculer(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); changerHauteur(1); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); changerHauteur(-1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); selectionVoisine(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); selectionVoisine(1); }
   });
   const brouillon = lire(CLES.brouillon, null);
   ouvrirComposition(brouillon || { id: null, titre: '', temps: 4, tempo: 90, mesures: 2, notes: [] });

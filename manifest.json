@@ -1,7 +1,7 @@
 {
-  "_credits": "Projet : Solfège Sax · Version 2.0.0 · Auteur : Tom Rougeaud · Licence : CC BY-NC 4.0 · Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)",
-  "name": "Solfège Sax",
-  "short_name": "Solfège Sax",
+  "_credits": "Projet : Solfax · Version 2.1.0 · Auteur : Tom Rougeaud · Licence : CC BY-NC 4.0 · Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)",
+  "name": "Solfax – solfège et saxophone",
+  "short_name": "Solfax",
   "description": "Apprendre à lire les notes et à jouer du saxophone alto, en s’amusant.",
   "start_url": "./index.html",
   "scope": "./",

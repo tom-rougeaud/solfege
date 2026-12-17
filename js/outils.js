@@ -1,5 +1,5 @@
 /*
- * Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -8,16 +8,20 @@
 
 /* ===== SECTION : Constantes de l’appli ===== */
 
-const APP_NOM = 'solfege-sax';
-const APP_VERSION = '2.0.0';
+const APP_NOM = 'solfege-sax';          // identifiant interne (fichiers d’export compatibles)
+const APP_TITRE = 'Solfax';
+const APP_VERSION = '2.1.0';
+// Version prof (prof.html → index.html?prof) : tout est débloqué, données séparées de celles de l’élève
+const MODE_PROF = /[?&]prof(\b|=|&|$)/.test(location.search);
 // Version du schéma des données : change si la forme des données change
 const SCHEMA = 4;
+const PREFIXE_CLES = MODE_PROF ? 'solfax-prof-v1-' : 'solfege-sax-v4-';
 const CLES = {
-  reglages: 'solfege-sax-v4-reglages',
-  progres: 'solfege-sax-v4-progres',
-  compositions: 'solfege-sax-v4-compositions',
+  reglages: PREFIXE_CLES + 'reglages',
+  progres: PREFIXE_CLES + 'progres',
+  compositions: PREFIXE_CLES + 'compositions',
   installation: 'solfege-sax-v4-installation',
-  brouillon: 'solfege-sax-v4-brouillon'
+  brouillon: PREFIXE_CLES + 'brouillon'
 };
 // Anciennes clés (version 1.x), lues une seule fois pour reprendre le prénom
 const CLE_ANCIENS_REGLAGES = 'solfege-sax-v3-reglages';
@@ -133,6 +137,65 @@ function parler(texte) {
   } catch (e) { /* synthèse indisponible */ }
 }
 
+// Accorde un mot selon le genre choisi : garçon, fille, ou forme inclusive (« prêt(e) »).
+function accord(masculin, feminin, inclusif) {
+  if (reglages.genre === 'g') return masculin;
+  if (reglages.genre === 'f') return feminin;
+  return inclusif || masculin + '(e)';
+}
+
+/* ===== SECTION : Mots clés en couleur ===== */
+
+// Mots repérés et mis en couleur dans les textes (consignes, tutos, retours)
+const MOTS_CLES = ['ligne', 'lignes', 'interligne', 'interlignes', 'portée', 'clé', 'aigu', 'aiguë', 'aigus', 'aiguës', 'grave', 'graves',
+  'dièse', 'dièses', 'bémol', 'bémols', 'bécarre', 'noire', 'noires', 'blanche', 'blanches', 'ronde', 'rondes', 'croche', 'croches',
+  'pointée', 'point', 'silence', 'silences', 'temps', 'pause', 'demi-pause', 'soupir', 'demi-soupir', 'octave', 'mesure', 'rythme',
+  'index', 'majeur', 'annulaire', 'pouce', 'gamme', 'accord', 'tige', 'drapeau', 'métronome', 'repère', 'AIGUË', 'GRAVE', 'ligne,'];
+const NOMS_COULEUR = ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+
+// Écrit un texte dans un élément en colorant les noms de notes, les mots clés, les nombres et le texte entre [[ ]].
+// Un nom de note en début de phrase (« La portée… ») n’est pas coloré : c’est un mot ordinaire.
+function colorer(elmt, texte) {
+  vider(elmt);
+  // Un nom de note seul (bouton « Sol ») est toujours coloré
+  const seul = /^\s*(Do|Ré|Mi|Fa|Sol|La|Si)[♯♭]?(\s+aigu)?\s*$/.test(String(texte));
+  const morceaux = String(texte).split(/\[\[(.+?)\]\]/);
+  morceaux.forEach((m, i) => {
+    if (i % 2 === 1) { elmt.appendChild(el('span', 'mot-cle', m)); return; }
+    const jetons = m.split(/([^A-Za-zÀ-ÿ♯♭0-9-]+)/);
+    let avant = i === 0 ? '' : 'x';
+    jetons.forEach((j, k) => {
+      if (k % 2 === 1 || !j) { if (j) elmt.appendChild(document.createTextNode(j)); avant += j; return; }
+      const debutPhrase = /(^|[.!?…»]\s*)$/.test(avant.trim() === '' ? '' : avant) || avant.trim() === '';
+      const suiviAigu = /^\s+$/.test(jetons[k + 1] || '') && /^(aigu|grave|suraigu)$/.test(jetons[k + 2] || '');
+      const base = j.replace(/[♯♭]$/, '');
+      const rang = NOMS_COULEUR.indexOf(base);
+      let span = null;
+      if (rang >= 0 && (seul || suiviAigu || !debutPhrase || j !== base)) { span = el('span', 'mot-note', j); span.style.color = COULEURS_NOTES[rang]; }
+      else if (MOTS_CLES.includes(j.toLowerCase()) || MOTS_CLES.includes(j)) span = el('span', 'mot-cle', j);
+      else if (/^\d+(e|re|er)?$/.test(j)) span = el('span', 'mot-nombre', j);
+      elmt.appendChild(span || document.createTextNode(j));
+      avant += j;
+    });
+  });
+  return elmt;
+}
+
+// Lit un texte avec la voix enregistrée (ElevenLabs) si elle existe, sinon avec la voix du navigateur.
+let audioVoix = null;
+function lireVoix(cle, texte) {
+  const f = window.VOIX_CLIPS && window.VOIX_CLIPS[cle];
+  if (f) {
+    try {
+      if (audioVoix) audioVoix.pause();
+      audioVoix = new Audio('sons/voix/' + f);
+      audioVoix.play().catch(() => parler(texte));
+      return;
+    } catch (e) { /* lecture impossible : voix du navigateur */ }
+  }
+  parler(texte);
+}
+
 // Remplace le prénom dans un texte (« Bravo {p} ! »).
 function avecPrenom(texte) {
   const p = reglages.prenom ? ' ' + reglages.prenom : '';
@@ -144,6 +207,7 @@ function avecPrenom(texte) {
 const REGLAGES_DEFAUT = {
   version: SCHEMA,
   prenom: '',
+  genre: 'a',              // g = garçon, f = fille, a = autre (accords inclusifs)
   main: 'droite',          // droite ou gauche : sens du décalage sous le doigt
   instrument: 'saxophone', // saxophone, piano, guitare, synthe
   transposer: true,        // vrai : on entend le son réel du sax alto (6te majeure plus bas)
@@ -196,6 +260,7 @@ function nettoyerReglages(r) {
   if (!r || typeof r !== 'object') return s;
   if (typeof r.prenom === 'string') s.prenom = r.prenom.slice(0, 20);
   if (r.main === 'droite' || r.main === 'gauche') s.main = r.main;
+  if (['g', 'f', 'a'].includes(r.genre)) s.genre = r.genre;
   if (['saxophone', 'piano', 'guitare', 'synthe'].includes(r.instrument)) s.instrument = r.instrument;
   ['transposer', 'nomsSousNotes', 'vibrations', 'sonsJeu', 'toutDebloquer'].forEach(k => { if (typeof r[k] === 'boolean') s[k] = r[k]; });
   if (typeof r.volume === 'number') s.volume = Math.min(1, Math.max(0, r.volume));
@@ -296,7 +361,7 @@ function verifierBadges() {
 // Télécharge toutes les données dans un fichier JSON que l’élève garde lui-même.
 function exporterDonnees() {
   const donnees = { app: APP_NOM, version: SCHEMA, date: aujourdHui(), reglages: reglages, progres: progres, compositions: lire(CLES.compositions, []) };
-  telechargerJson(donnees, 'solfege-sax-donnees-' + aujourdHui() + '.json');
+  telechargerJson(donnees, 'solfax-donnees-' + aujourdHui() + '.json');
 }
 
 // Propose un fichier JSON au téléchargement.
@@ -325,7 +390,7 @@ function lireFichierJson(fichier) {
 async function importerDonnees(fichier) {
   try {
     const d = await lireFichierJson(fichier);
-    if (!d || d.app !== APP_NOM || typeof d.version !== 'number' || d.version > SCHEMA) throw new Error('Ce fichier ne vient pas de Solfège Sax (ou d’une version plus récente).');
+    if (!d || d.app !== APP_NOM || typeof d.version !== 'number' || d.version > SCHEMA) throw new Error('Ce fichier ne vient pas de Solfax (ou d’une version plus récente).');
     const r = migrerReglages(d.reglages || {});
     const p = migrerProgres(d.progres || {});
     const c = Array.isArray(d.compositions) ? d.compositions.map(nettoyerComposition).filter(Boolean).slice(0, 200) : [];
