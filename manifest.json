@@ -1,0 +1,17 @@
+{
+  "_credits": "Projet : Solfège Sax · Version 0.2.0 · Auteur : Tom Rougeaud · Licence : CC BY-NC 4.0 · Réalisé avec l’aide de l’IA : Claude Haiku 5.5 (Anthropic)",
+  "name": "Solfège Sax",
+  "short_name": "Solfège",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1e293b",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
