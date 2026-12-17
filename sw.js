@@ -1,5 +1,5 @@
 /*
- * Projet : Solfège Sax  ·  Version : 1.0.0  ·  Date : 17/12/2026
+ * Projet : Solfège Sax  ·  Version : 1.1.0  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Haiku 5.5 (Anthropic)
  *
@@ -8,9 +8,9 @@
  */
 
 // Nom du cache, à changer à chaque mise à jour publiée
-const CACHE = 'solfege-sax-v1.0.0';
+const CACHE = 'solfege-sax-v1.1.0';
 // Fichiers nécessaires hors ligne (chemins relatifs pour un sous-dossier GitHub Pages)
-const FICHIERS = ['./', './index.html', './manifest.json', './icon.svg'];
+const FICHIERS = ['./', './index.html', './bac-a-sable.js', './manifest.json', './icon.svg'];
 
 // Installation : met les fichiers en cache puis active la nouvelle version tout de suite
 self.addEventListener('install', (evenement) => {
