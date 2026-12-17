@@ -1,5 +1,5 @@
 /*
- * Projet : Solfax  ·  Version : 2.1.1  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.2  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -8,7 +8,7 @@
  */
 
 // Nom du cache, à changer à chaque mise à jour publiée
-const CACHE = 'solfege-sax-v2.1.1';
+const CACHE = 'solfege-sax-v2.1.2';
 // Fichiers indispensables, mis en cache dès l’installation (chemins relatifs pour GitHub Pages)
 const FICHIERS = [
   './', './index.html', './prof.html', './manifest.json', './sons/voix/liste.js', './sons/voix/tuto-c1l1.mp3', './sons/voix/tuto-c1l2.mp3', './sons/voix/tuto-c1l3.mp3', './sons/voix/tuto-c2l1.mp3', './sons/voix/tuto-c2l2.mp3', './sons/voix/tuto-c2l3.mp3',

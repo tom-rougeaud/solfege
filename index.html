@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-Projet : Solfax  ·  Version : 2.1.1  ·  Date : 17/12/2026
+Projet : Solfax  ·  Version : 2.1.2  ·  Date : 17/12/2026
 Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
 Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
 -->
@@ -242,6 +242,8 @@ input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .trio .btn{padding:8px 4px;font-size:.85rem}
 #logo-entete{flex:0 0 auto}
+/* Sur ordinateur : en-tête plus haut et logo Solfax plus grand */
+@media (min-width:900px){:root{--haut-entete:76px}#logo-entete{width:160px;height:48px}#entete h1{font-size:1.6rem}}
 #entete h1{font-size:1.2rem;color:var(--gris)}
 #badge-prof{background:#6e56cf;color:#fff}
 .ligne.compacte{margin:4px 0;gap:8px}

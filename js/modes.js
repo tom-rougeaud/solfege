@@ -168,7 +168,7 @@ function remplirInstruments(select) {
 function changerInstrument(nom) {
   reglages.instrument = nom; sauverReglages();
   assurerAudio();
-  chargerInstrument(nom).then(() => jouerNote(midiDuPas(32), 0.6));
+  chargerInstrument(nom).then(() => jouerNote(midiDuPas(32), 2));
 }
 
 /* ===== SECTION : Jouer avec son sax (suivi note à note) ===== */
@@ -465,7 +465,7 @@ function dessinerOreille() {
   });
   const l = el('div', 'ligne centre');
   l.appendChild(bouton('🔊 Écouter la phrase', 'bleu', ecouterPhrase));
-  l.appendChild(bouton('💡 Note suivante', 'blanc petit', () => { const n = notesPhrase[oreille.k].notes[0]; jouerNote(midiDuPas(n.p, n.a), 0.8); oreille.erreurs++; }));
+  l.appendChild(bouton('💡 Note suivante', 'blanc petit', () => { const n = notesPhrase[oreille.k].notes[0]; jouerNote(midiDuPas(n.p, n.a), 2.5); oreille.erreurs++; }));
   const bSax = bouton(oreille.sax ? '🎷 Sax : oui' : '🎷 Répondre au sax', 'blanc petit', () => { oreille.sax = !oreille.sax; if (!oreille.sax) arreterMicro(); dessinerOreille(); });
   bSax.setAttribute('aria-pressed', oreille.sax ? 'true' : 'false');
   l.appendChild(bSax);
@@ -500,21 +500,32 @@ function dessinerOreille() {
   }
 }
 
-// Joue la phrase en cours, en rythme.
+// Coupe la phrase en cours de lecture (évite que deux phrases se superposent).
+function arreterPhrase() {
+  (oreille.poignees || []).forEach(h => { try { h.arreter(); } catch (e) { /* déjà terminée */ } });
+  oreille.poignees = [];
+}
+
+// Joue la phrase en cours, en rythme. Renvoie sa durée en secondes (pour attendre la fin avant la suite).
 function ecouterPhrase() {
-  const c = assurerAudio(); if (!c) return;
+  const c = assurerAudio(); if (!c) return 0;
+  arreterPhrase();
   const evs = oreille.phrases[oreille.ph];
+  const spc = secondes(1, Math.min(100, oreille.morceau.tempo));
+  const d0 = evs[0].debut;
+  const fin = Math.max(...evs.map(e => e.debut + e.d)) - d0;
   chargerInstrument(reglages.instrument).then(() => {
-    const spc = secondes(1, Math.min(100, oreille.morceau.tempo));
-    const t0 = ctxAudio.currentTime + 0.1, d0 = evs[0].debut;
-    evs.forEach(e => e.notes.forEach(n => jouerNote(midiDuPas(n.p, n.a), e.d * spc * 0.92, t0 + (e.debut - d0) * spc)));
+    const t0 = ctxAudio.currentTime + 0.1;
+    evs.forEach(e => e.notes.forEach(n => oreille.poignees.push(jouerNote(midiDuPas(n.p, n.a), e.d * spc * 0.92, t0 + (e.debut - d0) * spc))));
   });
+  return fin * spc + 0.1;
 }
 
 // L’élève propose une note (pavé ou sax).
 function proposerNoteOreille(n, pave) {
   const notesPhrase = oreille.phrases[oreille.ph].filter(e => e.notes.length);
   const attendue = notesPhrase[oreille.k].notes[0];
+  arreterPhrase(); // la note jouée par l’élève ne se mélange pas avec la phrase
   if (midiDuPas(n.p, n.a) === midiDuPas(attendue.p, attendue.a)) {
     oreille.k++; oreille.fautesIci = 0;
     if (oreille.k >= notesPhrase.length) {
@@ -522,10 +533,11 @@ function proposerNoteOreille(n, pave) {
       oreille.k = notesPhrase.length;
       dessinerOreille();
       setTimeout(() => {
-        ecouterPhrase();
+        // On réécoute la phrase réussie en entier, puis la suivante démarre après une courte pause
+        const duree = ecouterPhrase();
         oreille.ph++; oreille.k = 0;
-        if (oreille.ph >= oreille.phrases.length) { setTimeout(finirOreille, 1500); return; }
-        setTimeout(() => { dessinerOreille(); ecouterPhrase(); }, 2600);
+        if (oreille.ph >= oreille.phrases.length) { setTimeout(finirOreille, duree * 1000 + 800); return; }
+        setTimeout(() => { if (vueActuelle !== 'oreille') return; dessinerOreille(); ecouterPhrase(); }, duree * 1000 + 900);
       }, 300);
       return;
     }

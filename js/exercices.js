@@ -289,7 +289,7 @@ function noteDuNom(nom, pRef) {
 }
 
 // Note jouée à l’écoute : écrite sur la portée et entendue.
-function ecouterNote(n, duree) { assurerAudio(); chargerInstrument(reglages.instrument); jouerNote(midiDuPas(n.p, n.a), duree || 0.9); }
+function ecouterNote(n, duree) { assurerAudio(); chargerInstrument(reglages.instrument); jouerNote(midiDuPas(n.p, n.a), duree || 2.5); }
 
 /* ===== SECTION : Les types d’exercices ===== */
 
@@ -315,7 +315,7 @@ const TYPES_EXO = {
     a.consigne('Quelle est cette note ?');
     const svg = nouvellePortee(a.zone, 'Une note sur la portée');
     const dessiner = (aide) => {
-      const liste = [{ p: n.p, a: n.a, d: 2 }];
+      const liste = [{ p: n.p, a: n.a, d: 4 }];
       dessinerNotesSimples(svg, liste, { largeurMin: 260 });
       if (aide) {
         // Indice : on surligne la ligne du Sol (repère de la clé de sol)
@@ -329,7 +329,7 @@ const TYPES_EXO = {
     const indice = ecart === 0 ? 'La ligne jaune, c’est Sol… et ta note est posée dessus !' : 'La ligne jaune, c’est Sol. Compte les marches ' + (ecart > 0 ? 'en montant ⬆.' : 'en descendant ⬇.');
     grilleChoix(a.zone, nomsProposes(exo), (i, b, lib) => {
       // On entend la note choisie (et non la bonne réponse)
-      ecouterNote(lib === bonne ? n : noteDuNom(lib, n.p), 0.6);
+      ecouterNote(lib === bonne ? n : noteDuNom(lib, n.p), 2);
       if (lib === bonne) { b.classList.add('juste'); a.repondre(true); }
       else {
         b.classList.add('faux');
@@ -369,7 +369,7 @@ const TYPES_EXO = {
       if (apercu) apercu.remove();
       const bon = p === n.p;
       const pose = dessinerNotes(svg, xNote, [{ p: p, a: n.a }], 2, { couleur: bon ? '#58a700' : '#ea2b2b' });
-      ecouterNote({ p: p, a: n.a }, 0.6);
+      ecouterNote({ p: p, a: n.a }, 2);
       if (bon) { fini = true; a.repondre(true); return; }
       a.repondre(false, {
         indice: 'C’est ' + (n.p > p ? 'plus haut ⬆' : 'plus bas ⬇') + '.',
@@ -389,7 +389,7 @@ const TYPES_EXO = {
   ligne(exo, a) {
     const n = exo.cible;
     a.consigne('Cette note est…');
-    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: 0, d: 2 }], { largeurMin: 260 });
+    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: 0, d: 4 }], { largeurMin: 260 });
     const bonne = surLigne(n.p) ? 0 : 1;
     grilleChoix(a.zone, ['— sur une ligne', '▭ dans un interligne'], (i, b) => {
       if (i === bonne) { b.classList.add('juste'); a.repondre(true); }
@@ -404,7 +404,7 @@ const TYPES_EXO = {
     const aigu = Math.random() < 0.5;
     a.consigne(aigu ? 'Touche la note la plus AIGUË 🐦' : 'Touche la note la plus GRAVE 🐻');
     const svg = nouvellePortee(a.zone);
-    dessinerNotesSimples(svg, [{ p: p1, d: 2 }, { p: p2, d: 2 }], { largeurMin: 300, couleurs: ['#e5484d', '#0090ff'] });
+    dessinerNotesSimples(svg, [{ p: p1, d: 4 }, { p: p2, d: 4 }], { largeurMin: 300, couleurs: ['#e5484d', '#0090ff'] });
     const bonne = (aigu ? p1 > p2 : p1 < p2) ? 0 : 1;
     grilleChoix(a.zone, ['🔴 Note 1', '🔵 Note 2'], (i, b) => {
       jouerSuite([{ p: p1 }, { p: p2 }], 110);
@@ -553,7 +553,7 @@ const TYPES_EXO = {
     a.consigne('Voici le ' + nomNote(ref.p, ref.a) + ', puis la note mystère. Laquelle est-ce ?');
     const svg = nouvellePortee(a.zone);
     const coul = ['#3c3c3c', '#e5484d', '#0090ff', '#30a46c'];
-    const pos = dessinerNotesSimples(svg, [{ p: ref.p, a: ref.a, d: 2 }].concat(choix.map(n => ({ p: n.p, a: n.a, d: 2 }))), { largeurMin: 360, couleurs: coul });
+    const pos = dessinerNotesSimples(svg, [{ p: ref.p, a: ref.a, d: 4 }].concat(choix.map(n => ({ p: n.p, a: n.a, d: 4 }))), { largeurMin: 360, couleurs: coul });
     const t = svgEl('text', { x: pos.xs[0], y: 236, class: 'nom', fill: '#3c3c3c' }); t.textContent = 'Réf. ' + nomNote(ref.p, ref.a); svg.appendChild(t);
     const ecouter = () => { assurerAudio(); chargerInstrument(reglages.instrument).then(() => jouerSuite([ref, mystere], 60, 2)); };
     ecouter();
@@ -569,11 +569,11 @@ const TYPES_EXO = {
   alter(exo, a) {
     const n = exo.cible;
     a.consigne('Quelle est cette note ?');
-    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: n.a, d: 2 }], { largeurMin: 260 });
+    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: n.a, d: 4 }], { largeurMin: 260 });
     const libelles = [nomNote(n.p, 0), nomNote(n.p, 1), nomNote(n.p, -1)];
     const bonne = n.a === 0 ? 0 : (n.a > 0 ? 1 : 2);
     grilleChoix(a.zone, libelles, (i, b) => {
-      ecouterNote({ p: n.p, a: [0, 1, -1][i] }, 0.6);
+      ecouterNote({ p: n.p, a: [0, 1, -1][i] }, 2);
       if (i === bonne) { b.classList.add('juste'); a.repondre(true); }
       else { b.classList.add('faux'); a.repondre(false, { indice: 'Regarde le petit signe juste avant la note (ou son absence).', correction: 'C’était ' + nomNote(n.p, n.a) + '.', correctionCourte: nomNote(n.p, n.a), reessayer: () => {} }); }
     });
@@ -619,7 +619,7 @@ const TYPES_EXO = {
       b.classList.add('masque'); b.classList.remove('choisie'); choisie = null;
       boitesCases[i].textContent = b.textContent;
       boitesCases[i].className = 'case pleine';
-      ecouterNote(noteDuNom(b.textContent, notes[i].p), 0.4);
+      ecouterNote(noteDuNom(b.textContent, notes[i].p), 1.5);
       verif.disabled = valeurs.some(v => !v);
     };
     boitesCases.forEach((c, i) => {
@@ -648,7 +648,7 @@ const TYPES_EXO = {
   voix(exo, a) {
     const n = exo.cible;
     a.consigne('Dis le nom de cette note 🎤');
-    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: n.a, d: 2 }], { largeurMin: 260 });
+    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: n.a, d: 4 }], { largeurMin: 260 });
     const etat = el('p', 'entendu', '');
     a.zone.appendChild(etat);
     const repli = el('div', 'ligne centre');
@@ -658,7 +658,7 @@ const TYPES_EXO = {
       const bon = rang === ((n.p % 7) + 7) % 7 && (alt || 0) === (n.a || 0);
       const dite = NOMS[rang] + (SYMBOLE_ALT[String(alt || 0)] || '');
       colorer(etat, 'J’ai entendu : « ' + dite + ' »');
-      ecouterNote(bon ? n : noteDuNom(dite, n.p), 0.6);
+      ecouterNote(bon ? n : noteDuNom(dite, n.p), 2);
       if (bon) { fini = true; a.repondre(true); return; }
       a.repondre(false, { indice: 'J’ai entendu ' + NOMS[rang] + '. Regarde bien, puis redis-le.', correction: 'C’était ' + nomRepere(n.p, n.a) + '.', correctionCourte: nomNote(n.p, n.a), reessayer: () => { etat.textContent = 'Je t’écoute…'; } });
       if (exo.essais >= 2 || a.defi) fini = true;
@@ -689,10 +689,10 @@ const TYPES_EXO = {
     const n = exo.cible;
     const midiCible = midiDuPas(n.p, n.a);
     a.consigne('Joue cette note au saxophone 🎷');
-    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: n.a, d: 4 }], { largeurMin: 260 });
+    dessinerNotesSimples(nouvellePortee(a.zone), [{ p: n.p, a: n.a, d: 8 }], { largeurMin: 260 });
     const aff = creerAccordeur(a.zone, midiCible);
     const l = el('div', 'ligne centre');
-    l.appendChild(bouton('🔊 Écouter la note', 'bleu petit', () => ecouterNote(n, 1.2)));
+    l.appendChild(bouton('🔊 Écouter la note', 'bleu petit', () => ecouterNote(n, 3)));
     l.appendChild(bouton('Passer (pas de sax)', 'blanc petit', () => { fini = true; arreterMicro(); suivantSansErreur(); }));
     a.zone.appendChild(l);
     let fini = false, tenue = 0, fausseDepuis = 0;
@@ -774,8 +774,8 @@ function creerPaves(zone, notes, surAppui) {
     const b = el('button', 'pave n' + (((n.p % 7) + 7) % 7), lib);
     b.type = 'button'; b._note = n;
     b.setAttribute('aria-label', nomRepere(n.p, n.a));
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); assurerAudio(); jouerNote(midiDuPas(n.p, n.a), 0.5); surAppui(n, b); });
-    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jouerNote(midiDuPas(n.p, n.a), 0.5); surAppui(n, b); } });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); assurerAudio(); jouerNote(midiDuPas(n.p, n.a), 1.5); surAppui(n, b); });
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jouerNote(midiDuPas(n.p, n.a), 1.5); surAppui(n, b); } });
     boite.appendChild(b);
     return b;
   });

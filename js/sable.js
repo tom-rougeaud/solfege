@@ -315,7 +315,7 @@ function gesteFin(e) {
     const n = g.note, ancien = { debut: n.debut, p: n.p };
     sable.notes.splice(sable.notes.indexOf(n), 1);
     const nouvelle = poserNote(g.cible.c, g.cible.p, n.a, n.d);
-    if (nouvelle) { sable.selection = nouvelle; jouerNote(midiDuPas(nouvelle.p, nouvelle.a), 0.5); }
+    if (nouvelle) { sable.selection = nouvelle; jouerNote(midiDuPas(nouvelle.p, nouvelle.a), 1.5); }
     else { sable.notes.push(n); sable.historique.pop(); n.debut = ancien.debut; n.p = ancien.p; }
     dessinerSable(); sauverBrouillon();
     return;
@@ -510,7 +510,7 @@ function changerHauteur(sens) {
   if (p < PAS_SABLE_MIN || p > PAS_SABLE_MAX) return;
   memoriser();
   n.p = p;
-  jouerNote(midiDuPas(n.p, n.a), 0.4);
+  jouerNote(midiDuPas(n.p, n.a), 1.5);
   aideSable(nomRepere(n.p, n.a) + (sens > 0 ? ' ⬆' : ' ⬇'));
   dessinerSable(); sauverBrouillon();
 }
@@ -522,7 +522,7 @@ function selectionVoisine(sens) {
   const i = sable.selection ? tri.indexOf(sable.selection) : (sens > 0 ? -1 : tri.length);
   const n = tri[Math.max(0, Math.min(tri.length - 1, i + sens))];
   sable.selection = n;
-  jouerNote(midiDuPas(n.p, n.a), 0.4);
+  jouerNote(midiDuPas(n.p, n.a), 1.5);
   dessinerSable();
   suivreCurseur(document.getElementById('sable-portee'), sable.rendu.mp.xNote(n.debut), reglages.zoom);
 }
@@ -555,7 +555,7 @@ function choisirAlteration(a) {
   sable.gomme = false;
   const textes = { 1: '♯ Dièse : la note sonne un demi-ton plus aigu. Les prochaines notes auront un dièse.', '-1': '♭ Bémol : la note sonne un demi-ton plus grave. Les prochaines notes auront un bémol.', 0: '♮ Naturel : notes normales, sans dièse ni bémol.' };
   const n = sable.selection;
-  if (n && n.a !== a) { memoriser(); n.a = a; jouerNote(midiDuPas(n.p, n.a), 0.6); sauverBrouillon(); }
+  if (n && n.a !== a) { memoriser(); n.a = a; jouerNote(midiDuPas(n.p, n.a), 2); sauverBrouillon(); }
   aideSable(textes[a]);
   dessinerSable();
 }
