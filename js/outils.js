@@ -1,5 +1,5 @@
 /*
- * Projet : Solfax  ·  Version : 2.1.0  ·  Date : 17/12/2026
+ * Projet : Solfax  ·  Version : 2.1.1  ·  Date : 17/12/2026
  * Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
  * Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
  *
@@ -10,7 +10,7 @@
 
 const APP_NOM = 'solfege-sax';          // identifiant interne (fichiers d’export compatibles)
 const APP_TITRE = 'Solfax';
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 // Version prof (prof.html → index.html?prof) : tout est débloqué, données séparées de celles de l’élève
 const MODE_PROF = /[?&]prof(\b|=|&|$)/.test(location.search);
 // Version du schéma des données : change si la forme des données change
