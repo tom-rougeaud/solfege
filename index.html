@@ -1,1634 +1,688 @@
 <!doctype html>
 <!--
-Projet : Solfège Sax  ·  Version : 1.1.0  ·  Date : 17/12/2026
+Projet : Solfège Sax  ·  Version : 2.0.0  ·  Date : 17/12/2026
 Auteur : Tom Rougeaud  ·  Licence : CC BY-NC 4.0
-Réalisé avec l’aide de l’IA : Claude Haiku 5.5 (Anthropic)
+Réalisé avec l’aide de l’IA : Claude Opus 5.5 (Anthropic)
 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- CSP : aucune ressource distante ; tout est dans l’appli et ses fichiers locaux -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; manifest-src 'self'; worker-src 'self' blob:; connect-src 'self'">
+<!-- CSP : aucune ressource distante. Scripts, polices et sons viennent tous du dossier de l’appli. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'">
+<meta name="description" content="Solfège Sax : apprendre à lire les notes et à jouer du saxophone alto, en s’amusant. Parcours progressif, défis, morceaux et compositeur.">
 <meta name="theme-color" content="#58cc02">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Solfège">
+<meta name="apple-mobile-web-app-title" content="Solfège Sax">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
-<title>SOLFÈGE SAX</title>
+<link rel="icon" href="images/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/icone.svg">
+<title>Solfège Sax – lire les notes et jouer du saxophone</title>
 <style>
-/* ===== SECTION : Couleurs, police et mise en page ===== */
+/* ===== SECTION : Polices (fichiers locaux, aucune police distante) ===== */
+@font-face{font-family:"Chewy";src:url(polices/chewy.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Nunito";src:url(polices/nunito-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Nunito";src:url(polices/nunito-900.woff2) format("woff2");font-weight:900;font-display:swap}
+/* Police musicale : sous-ensemble dérivé de Bravura (licence SIL OFL), renommé comme l’exige la licence */
+@font-face{font-family:"SolfegeMusique";src:url(polices/musique.woff2) format("woff2");font-display:block}
+
+/* ===== SECTION : Couleurs et variables ===== */
 :root{
-  --vert:#58cc02;        /* vert principal */
-  --vert-f:#58a700;      /* ombre du vert pour l’effet « bouton » */
-  --bleu:#1cb0f6;
-  --bleu-f:#1899d6;
-  --orange:#ff9600;
-  --orange-f:#cc7800;
-  --rouge:#ea2b2b;
-  --rouge-f:#c41e1e;
-  --jaune:#ffc800;
-  --jaune-f:#d9a400;
-  --texte:#3c3c3c;       /* gris foncé : bon contraste */
-  --gris:#e5e5e5;
-  --gris-f:#afafaf;
+  --vert:#58cc02; --vert-f:#58a700; --vert-c:#d7ffb8;
+  --bleu:#1cb0f6; --bleu-f:#1899d6; --bleu-c:#ddf4ff;
+  --orange:#ff9600; --orange-f:#cd7900;
+  --rouge:#ff4b4b; --rouge-f:#ea2b2b; --rouge-c:#ffdfe0;
+  --jaune:#ffc800; --jaune-f:#e0a800;
+  --violet:#ce82ff; --violet-f:#a568cc;
+  --texte:#3c3c3c; --gris:#777; --bord:#e5e5e5; --fond2:#f7f7f7;
   --rayon:16px;
+  --titres:"Chewy","Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --corps:"Nunito","Segoe UI",Arial,sans-serif;
+  --haut-entete:56px; --haut-nav:66px;
+  --zoom:1;   /* taille du texte, réglable */
 }
-/* Police : Chewy n’est pas chargée depuis internet ; police système très grasse à la place */
+
+/* ===== SECTION : Base et mise en page ===== */
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#f7f7f7;color:var(--texte);
-  font-family:"Arial Rounded MT Bold","Varela Round","Trebuchet MS",Arial,sans-serif;font-weight:700;font-size:18px;-webkit-text-size-adjust:100%}
-body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
-.masque{display:none !important}
-h1,h2,h3{text-transform:uppercase;font-weight:900;letter-spacing:.04em;margin:.3em 0}
-h1{font-size:1.5rem;color:var(--vert-f)}
-h2{font-size:1.3rem}
-main{max-width:720px;margin:0 auto;padding:12px 12px 60px}
+html{font-size:calc(16px * var(--zoom));-webkit-text-size-adjust:100%}
+body{margin:0;overscroll-behavior-x:none;font-family:var(--corps);font-weight:700;color:var(--texte);background:#fff;min-height:100dvh;overflow-x:hidden}
+h1,h2,h3{font-family:var(--titres);font-weight:400;text-transform:uppercase;letter-spacing:.03em;margin:.4em 0;line-height:1.1}
+h2{font-size:1.7rem;color:var(--vert-f)} h3{font-size:1.25rem}
+p{line-height:1.45;margin:.5em 0}
+a{color:var(--bleu-f)}
+.masque{display:none!important}
+.visuel-seul{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
 
-/* ===== SECTION : Barre du haut et menu ===== */
-header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--gris);
-  padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.stats{display:flex;gap:8px;font-weight:900}
-.stats span{background:#fff;border:2px solid var(--gris);border-radius:12px;padding:4px 10px}
-#btn-menu{display:none}
-#menu{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
-@media (max-width:640px){
-  #btn-menu{display:inline-flex}
-  #menu{display:none;position:absolute;top:100%;right:8px;left:8px;flex-direction:column;align-items:stretch;
-    background:#fff;border:2px solid var(--gris);border-radius:var(--rayon);padding:12px;z-index:6}
-  #menu.ouvert{display:flex}
-}
+/* Entête fixe */
+#entete{position:fixed;inset:0 0 auto 0;height:calc(var(--haut-entete) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;display:flex;align-items:center;gap:8px;background:#fff;border-bottom:2px solid var(--bord);z-index:20}
+#entete h1{flex:1;font-size:1.45rem;color:var(--vert);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.puce{display:inline-flex;align-items:center;gap:4px;font-weight:900;padding:4px 8px;border-radius:12px;font-size:.95rem}
+#puce-serie{color:var(--orange)} #puce-xp{color:var(--jaune-f)}
+.btn-icone{min-width:44px;min-height:44px;border:0;background:none;font-size:1.4rem;cursor:pointer;border-radius:12px;color:var(--gris)}
+.btn-icone:hover{background:var(--fond2)}
 
-/* ===== SECTION : Boutons et composants (style à relief, sans dégradé) ===== */
-button,select,.bouton{min-height:48px;min-width:48px;padding:10px 18px;border:0;border-radius:var(--rayon);
-  background:var(--vert);color:#fff;font:inherit;font-weight:900;text-transform:uppercase;letter-spacing:.03em;
-  cursor:pointer;touch-action:manipulation;box-shadow:0 5px 0 var(--vert-f)}
-button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--vert-f)}
-button:focus-visible,select:focus-visible,svg:focus-visible,input:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
-button.bleu{background:var(--bleu);box-shadow:0 5px 0 var(--bleu-f)}
-button.orange{background:var(--orange);box-shadow:0 5px 0 var(--orange-f)}
-button.rouge{background:var(--rouge);box-shadow:0 5px 0 var(--rouge-f)}
-button.jaune{background:var(--jaune);color:var(--texte);box-shadow:0 5px 0 var(--jaune-f)}
-button.blanc{background:#fff;color:var(--bleu);border:2px solid var(--gris);box-shadow:0 4px 0 var(--gris)}
-button[aria-pressed="true"]{background:var(--bleu);box-shadow:0 5px 0 var(--bleu-f)}
-button:disabled{opacity:.45;cursor:default}
-select{background:#fff;color:var(--texte);border:2px solid var(--gris);box-shadow:none;text-transform:none}
-input[type=text]{min-height:48px;font:inherit;font-weight:700;border:2px solid var(--gris);border-radius:12px;padding:8px 12px;width:100%}
-.ligne{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
-.carte{background:#fff;border:2px solid var(--gris);border-radius:var(--rayon);padding:16px;margin:12px 0}
-.consigne{font-size:1.15rem;font-weight:900;margin:4px 0 10px;text-align:center;text-transform:uppercase}
-.legende{text-align:center;min-height:1.6em;font-weight:900;margin:6px 0}
-.bien{color:var(--vert-f)}
-.erreur{color:var(--rouge)}
-svg.portee{width:100%;height:auto;max-height:280px;background:#fff;border:3px solid var(--gris);border-radius:var(--rayon);touch-action:none}
-svg.portee.cible{border-color:var(--bleu)}
-.bulles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
-.bulles button{font-size:1.2rem}
-.barre{height:16px;background:var(--gris);border-radius:10px;overflow:hidden;margin:6px 0}
-.barre div{height:100%;background:var(--vert);width:0;transition:width .4s}
-.coeurs{font-size:1.3rem;text-align:center;letter-spacing:4px}
-.secousse{animation:secousse .4s}
-@keyframes secousse{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-@media (prefers-reduced-motion:reduce){.secousse{animation:none}.confetti{display:none}}
+/* Zone principale */
+main{max-width:980px;margin:0 auto;padding:calc(var(--haut-entete) + env(safe-area-inset-top) + 12px) 14px calc(var(--haut-nav) + env(safe-area-inset-bottom) + 18px)}
+.vue{animation:apparition .25s ease}
+@keyframes apparition{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-/* ===== SECTION : Parcours (bulles des leçons) ===== */
-.parcours{display:flex;flex-direction:column;align-items:center;gap:20px;padding:10px 0}
-.lecon{width:96px;height:96px;border-radius:50%;border:0;font-size:2.2rem;color:#fff;cursor:pointer;
-  box-shadow:0 7px 0 rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;position:relative;text-transform:none}
-.lecon.verrou{background:var(--gris) !important;color:var(--gris-f);box-shadow:0 7px 0 #d0d0d0;cursor:not-allowed}
-.lecon .etoiles{position:absolute;bottom:-14px;font-size:.9rem;background:#fff;border:2px solid var(--gris);border-radius:12px;padding:2px 6px;color:var(--texte)}
-.lecon-titre{font-weight:900;font-size:.95rem;margin-top:10px;text-align:center;text-transform:uppercase}
+/* Barre de navigation du bas (pouce) */
+#nav-bas{position:fixed;inset:auto 0 0 0;height:calc(var(--haut-nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center;background:#fff;border-top:2px solid var(--bord);z-index:20}
+#nav-bas button{flex:1;max-width:130px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 .72rem var(--corps);color:var(--gris);text-transform:uppercase;cursor:pointer;border-radius:14px;margin:6px 2px}
+#nav-bas button span{font-size:1.5rem;line-height:1}
+#nav-bas button[aria-current="page"]{color:var(--bleu-f);background:var(--bleu-c);outline:2px solid #84d8ff}
+body.plein-jeu #nav-bas, body.plein-jeu #entete{display:none}
+body.plein-jeu main{padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
 
-/* ===== SECTION : Tutos, repères, bienvenue ===== */
-.tuto ol{text-align:left;padding-left:22px;font-size:1.05rem}
-.tuto li{margin:6px 0}
-.repere{background:#f0fbe4;border:2px solid #bde89a;border-radius:12px;padding:10px;margin:10px 0;font-weight:700}
-.mnemo{font-size:1.2rem;font-weight:900;color:var(--vert-f);text-transform:uppercase}
+/* ===== SECTION : Boutons « 3D » façon jeu ===== */
+.btn{--c:var(--vert);--cf:var(--vert-f);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border:0;border-radius:var(--rayon);background:var(--c);color:#fff;font:900 1rem var(--corps);text-transform:uppercase;letter-spacing:.04em;box-shadow:0 4px 0 var(--cf);cursor:pointer;transition:transform .06s,box-shadow .06s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--cf)}
+.btn:disabled{--c:#e5e5e5;--cf:#cfcfcf;color:#afafaf;cursor:not-allowed}
+.btn.bleu{--c:var(--bleu);--cf:var(--bleu-f)} .btn.orange{--c:var(--orange);--cf:var(--orange-f)}
+.btn.rouge{--c:var(--rouge);--cf:var(--rouge-f)} .btn.jaune{--c:var(--jaune);--cf:var(--jaune-f);color:#5c4400}
+.btn.violet{--c:var(--violet);--cf:var(--violet-f)}
+.btn.blanc{--c:#fff;--cf:var(--bord);color:var(--texte);border:2px solid var(--bord)}
+.btn.blanc[aria-pressed="true"]{--c:var(--bleu-c);--cf:#84d8ff;color:var(--bleu-f);border-color:#84d8ff}
+.btn.large{width:100%} .btn.petit{min-height:44px;padding:6px 12px;font-size:.85rem}
+.btn.geant{min-height:64px;font-size:1.2rem}
+.ligne{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.ligne.centre{justify-content:center}
+.carte{border:2px solid var(--bord);border-radius:var(--rayon);padding:14px;background:#fff;margin:12px 0}
+
+/* ===== SECTION : Accueil ===== */
+.salut{display:flex;align-items:center;gap:12px}
+.salut svg{flex:0 0 74px}
+.bulle{position:relative;background:#fff;border:2px solid var(--bord);border-radius:var(--rayon);padding:10px 14px}
+.objectif{height:16px;border-radius:10px;background:var(--bord);overflow:hidden}
+.objectif div{height:100%;background:var(--jaune);border-radius:10px;transition:width .4s}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.tuile{--c:var(--vert);--cf:var(--vert-f);border:2px solid var(--bord);border-bottom-width:5px;border-radius:var(--rayon);background:#fff;padding:14px 10px;text-align:center;cursor:pointer;font:900 1rem var(--corps);color:var(--texte);display:flex;flex-direction:column;align-items:center;gap:6px;min-height:118px;justify-content:center}
+.tuile:active{transform:translateY(3px);border-bottom-width:2px}
+.tuile .emoji{font-size:2.3rem;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--c);box-shadow:0 4px 0 var(--cf)}
+.tuile small{font-weight:700;color:var(--gris);font-size:.8rem}
+
+/* ===== SECTION : Carte du parcours ===== */
+.chapitre{border-radius:var(--rayon);margin:18px 0 6px;padding:12px 16px;color:#fff;background:var(--c,var(--vert));box-shadow:0 4px 0 var(--cf,var(--vert-f))}
+.chapitre h3{margin:0;font-size:1.35rem}
+.chapitre p{margin:2px 0 0;font-size:.9rem;opacity:.95}
+.sous-chapitre{text-align:center;color:var(--gris);font:900 .9rem var(--corps);text-transform:uppercase;margin:16px 0 4px;letter-spacing:.05em}
+.chemin{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0}
+.noeud{position:relative;width:74px;height:70px;border-radius:50%;border:0;background:var(--c,var(--vert));box-shadow:0 7px 0 var(--cf,var(--vert-f));color:#fff;font-size:1.9rem;cursor:pointer;transition:transform .06s}
+.noeud:active{transform:translateY(4px);box-shadow:0 3px 0 var(--cf,var(--vert-f))}
+.noeud.verrou{--c:#e5e5e5;--cf:#cfcfcf;color:#afafaf}
+.noeud.actuel{outline:6px solid rgba(88,204,2,.25);outline-offset:4px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{outline-color:rgba(88,204,2,.55)}}
+.noeud-bloc{display:flex;flex-direction:column;align-items:center;gap:4px}
+.noeud-bloc .etoiles{margin-top:6px}
+.noeud-bloc small{font-weight:900;font-size:.8rem;max-width:140px;text-align:center}
+.etoiles{color:var(--jaune);letter-spacing:2px;font-size:.95rem;min-height:1em}
+.etoiles .vide{color:#d9d9d9}
+
+/* ===== SECTION : Portées ===== */
+.portee{display:block;margin:0 auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.glyphe{font-family:"SolfegeMusique";font-size:56px}
+text.nom{font:900 15px var(--corps);text-anchor:middle}
+.defile{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border:2px solid var(--bord);border-radius:var(--rayon);background:#fff;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.defile .portee{max-width:none;margin:0}
+.ev.joue .glyphe,.ev.joue line.tige{fill:var(--bleu-f);stroke:var(--bleu-f)}
+.ev.joue .glyphe{fill:var(--bleu-f)}
+.cadre-portee{border:2px solid var(--bord);border-radius:var(--rayon);padding:6px;background:#fff}
+
+/* ===== SECTION : Tuto ===== */
+.tuto li{margin:.45em 0;line-height:1.4}
+.repere{background:var(--jaune);color:#5c4400;border-radius:var(--rayon);padding:12px 14px;font-weight:900;box-shadow:0 4px 0 var(--jaune-f);margin:14px 0}
+.repere::before{content:"📌 REPÈRE : ";font-family:var(--titres);font-weight:400}
 
 /* ===== SECTION : Exercices ===== */
-.exo-entete{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.chip{width:64px;height:64px;border-radius:50%;background:var(--orange);color:#fff;font-size:2rem;display:flex;align-items:center;justify-content:center;
-  cursor:grab;touch-action:none;user-select:none;box-shadow:0 5px 0 var(--orange-f);margin:6px}
-.chip.nom{width:auto;height:auto;border-radius:var(--rayon);padding:12px 18px;font-size:1.2rem;background:var(--bleu);box-shadow:0 5px 0 var(--bleu-f);text-transform:uppercase;font-weight:900}
-.plateau{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0}
-.case{min-width:84px;min-height:70px;border:3px dashed var(--gris-f);border-radius:var(--rayon);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem;text-transform:uppercase;background:#fff}
-.case.pleine{border-style:solid;border-color:var(--vert);background:#f0fbe4;color:var(--vert-f)}
-/* Fantôme de glisser : affiché au-dessus du doigt pour ne pas être caché */
-.fantome{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:50}
+.exo-haut{display:flex;align-items:center;gap:10px}
+.barre{flex:1;height:16px;border-radius:10px;background:var(--bord);overflow:hidden}
+.barre div{height:100%;width:0;background:var(--vert);border-radius:10px;transition:width .35s}
+.barre.chrono div{background:var(--orange);transition:width .25s linear}
+#exo-combo{font-weight:900;color:var(--orange);min-width:44px;text-align:center}
+#exo-consigne{font-size:1.45rem;color:var(--texte);margin:14px 0 8px}
+#exo-zone{min-height:240px}
+.choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;margin:14px 0}
+.choix .btn{min-height:58px;font-size:1.15rem;text-transform:none}
+.choix .btn.faux{--c:var(--rouge-c);--cf:#ffb2b2;color:var(--rouge-f);pointer-events:none}
+.choix .btn.juste{--c:var(--vert);--cf:var(--vert-f)}
+.retour{position:fixed;inset:auto 0 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom));z-index:30;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;animation:monte .2s ease}
+.retour.bon{background:var(--vert-c);color:var(--vert-f)} .retour.mauvais{background:var(--rouge-c);color:var(--rouge-f)}
+.retour p{margin:0;font-size:1.15rem;font-weight:900;flex:1 1 220px}
+@keyframes monte{from{transform:translateY(100%)}to{transform:none}}
+.cases{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
+.case{min-width:64px;min-height:58px;border:3px dashed #c8c8c8;border-radius:14px;display:grid;place-items:center;font:900 1.1rem var(--corps);background:var(--fond2)}
+.case.pleine{border-style:solid;border-color:var(--bleu);background:var(--bleu-c);color:var(--bleu-f)}
+.case.ok{border-color:var(--vert);background:var(--vert-c);color:var(--vert-f)}
+.case.ko{border-color:var(--rouge);background:var(--rouge-c);color:var(--rouge-f)}
+.case.visee{outline:4px solid var(--jaune)}
+.tuile-nom{touch-action:none}
+.tuile-nom.choisie{outline:4px solid var(--jaune)}
+.fantome{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);font:900 1.2rem var(--corps);background:var(--bleu);color:#fff;border-radius:14px;padding:10px 16px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.loupe{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-100%);background:#fff;border:3px solid var(--bleu);border-radius:16px;padding:6px 12px;font:900 1.15rem var(--corps);color:var(--bleu-f);box-shadow:0 6px 16px rgba(0,0,0,.2);white-space:nowrap}
+.entendu{font-size:1.1rem;text-align:center;color:var(--gris);min-height:1.5em}
+.gros-tap{width:min(260px,70vw);height:min(260px,70vw);border-radius:50%;font-size:3rem}
+.aiguille-boite{position:relative;height:74px;border-radius:var(--rayon);background:var(--fond2);border:2px solid var(--bord);overflow:hidden;margin:10px 0}
+.aiguille-boite .centre{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--vert)}
+.aiguille-boite .zone-juste{position:absolute;left:42%;right:42%;top:0;bottom:0;background:var(--vert-c)}
+.aiguille{position:absolute;left:50%;bottom:6px;width:6px;height:60px;margin-left:-3px;background:var(--texte);border-radius:3px;transform-origin:50% 100%;transition:transform .12s}
+.grande-note{text-align:center;font:400 3rem var(--titres);color:var(--bleu-f);margin:4px 0}
+.micro-actif{display:inline-flex;align-items:center;gap:6px;color:var(--rouge-f);font-weight:900}
+.micro-actif::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--rouge);animation:pulse-point 1s infinite}
+@keyframes pulse-point{50%{opacity:.3}}
+.niveau-son{height:8px;border-radius:4px;background:var(--bord);overflow:hidden}
+.niveau-son div{height:100%;width:0;background:var(--vert)}
 
-/* ===== SECTION : Accordeur et jauge ===== */
-.cadran{position:relative;width:240px;height:130px;margin:10px auto;overflow:hidden}
-.cadran .arc{position:absolute;left:0;top:0;width:240px;height:240px;border-radius:50%;border:16px solid var(--gris);box-sizing:border-box}
-.cadran .aiguille{position:absolute;left:117px;bottom:0;width:6px;height:110px;background:var(--orange);transform-origin:50% 100%;transform:rotate(0deg);transition:transform .15s linear;border-radius:3px}
-.grand-nom{font-size:2.4rem;font-weight:900;text-align:center;min-height:2.6em;text-transform:uppercase}
+/* ===== SECTION : Pavés de notes (oreille, dictée) ===== */
+.paves{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.pave{--c:#999;--cf:#777;min-width:64px;min-height:64px;border:0;border-radius:16px;background:var(--c);box-shadow:0 5px 0 var(--cf);color:#fff;font:900 1.1rem var(--corps);cursor:pointer;touch-action:manipulation}
+.pave:active,.pave.appuye{transform:translateY(4px);box-shadow:0 1px 0 var(--cf)}
+.pave.secoue{animation:secoue .35s}
+.pave.indice{outline:5px solid var(--jaune)}
+@keyframes secoue{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* Couleurs des notes (inspirées des tubes sonores), tons profonds et contrastés */
+.n0{--c:#e5484d;--cf:#b4232a}.n1{--c:#f76b15;--cf:#c2500f}.n2{--c:#d4a106;--cf:#a37b00}.n3{--c:#30a46c;--cf:#1f7a4f}
+.n4{--c:#0090ff;--cf:#006dcb}.n5{--c:#6e56cf;--cf:#4f3ba8}.n6{--c:#d6409f;--cf:#a42f79}
 
-/* ===== SECTION : Confettis et fenêtres ===== */
-.confetti{position:fixed;top:-20px;font-size:24px;pointer-events:none;animation:tombe 1.6s linear forwards;z-index:40}
-@keyframes tombe{to{transform:translateY(110vh) rotate(540deg);opacity:0}}
-.fenetre-fond{position:fixed;inset:0;background:rgba(60,60,60,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
-.fenetre{background:#fff;border-radius:var(--rayon);padding:20px;max-width:460px;width:100%;max-height:90dvh;overflow:auto}
-.fenetre-entete{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.texte-page p{margin:.5em 0;font-weight:400}
-.reglage{margin:10px 0}
-.reglage label{display:block;font-weight:900;margin-bottom:4px;text-transform:uppercase;font-size:.95rem}
-.reglage input[type=range]{width:100%}
-/* Défilement horizontal de la portée du bac à sable (plusieurs mesures) */
-.defile{overflow-x:auto;border-radius:var(--rayon)}
-.outils{margin:6px 0}
+/* ===== SECTION : Lecteur et compositeur ===== */
+.commandes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.commandes label{display:flex;align-items:center;gap:6px;font-size:.9rem}
+input[type=range]{accent-color:var(--vert);min-height:32px}
+.progres-lecture{height:10px;border-radius:6px;background:var(--bord);cursor:pointer;margin:8px 0;overflow:hidden}
+.progres-lecture div{height:100%;width:0;background:var(--bleu)}
+.palette{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.palette .btn{flex:0 0 auto;min-width:52px;padding:4px 8px;text-transform:none;font-size:.8rem;flex-direction:column;gap:0;line-height:1.05}
+.palette .glyphe-btn{font-family:"SolfegeMusique";font-size:34px;line-height:38px;height:38px}
+.morceau{display:flex;align-items:center;gap:12px;cursor:pointer}
+.morceau .rond{flex:0 0 52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;background:var(--c,var(--bleu));box-shadow:0 4px 0 var(--cf,var(--bleu-f))}
+.morceau div{flex:1}
+.morceau small{color:var(--gris);display:block}
+.consigne-sable{font-size:.92rem;color:var(--gris);margin:4px 0}
+#sable-aide{min-height:2.9em}
+
+/* ===== SECTION : Formulaires, réglages, pages ===== */
+label.champ{display:block;margin:12px 0 4px;font-weight:900}
+input[type=text],select{width:100%;min-height:48px;border:2px solid var(--bord);border-radius:12px;padding:8px 12px;font:700 1rem var(--corps);background:var(--fond2);color:var(--texte)}
+.reglage{margin:14px 0}
+.texte-page li{margin:.4em 0;line-height:1.4}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ===== SECTION : Fenêtres, menu, messages ===== */
+.fond-fenetre{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:60;padding:16px}
+.fenetre{background:#fff;border-radius:20px;max-width:460px;width:100%;max-height:88dvh;overflow:auto;padding:18px}
+.fenetre-entete{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-18px;background:#fff;padding-top:4px}
+.fenetre-entete h2{margin:0;font-size:1.4rem}
+#menu-plus .fenetre{display:flex;flex-direction:column;gap:10px}
+#toast{position:fixed;left:50%;bottom:calc(var(--haut-nav) + env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:70;max-width:92vw;width:max-content;text-align:center}
+#toast div{background:var(--texte);color:#fff;border-radius:14px;padding:10px 16px;font-weight:900;margin-bottom:6px;animation:apparition .2s}
+#toast div.erreur{background:var(--rouge-f)} #toast div.bon{background:var(--vert-f)}
+#maj-dispo{position:fixed;left:10px;right:10px;bottom:calc(var(--haut-nav) + env(safe-area-inset-bottom) + 10px);z-index:65;background:var(--bleu);color:#fff;border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:900}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.resultat{text-align:center}
+.resultat .grosses-etoiles{font-size:3.2rem;letter-spacing:6px;color:var(--jaune)}
+.resultat .grosses-etoiles .vide{color:#e0e0e0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{border:2px solid var(--bord);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.5rem;color:var(--vert-f)}
+
+/* ===== SECTION : Écrans larges et confort ===== */
+@media (min-width:760px){
+  #exo-zone .portee{max-height:300px}
+  .choix{grid-template-columns:repeat(7,1fr)}
+}
+@media (max-width:380px){
+  h2{font-size:1.45rem} .tuiles{grid-template-columns:1fr 1fr}
+  #nav-bas button{font-size:.62rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
 
-<!-- ===== SECTION : Structure de la page ===== -->
-<header>
-  <h1>SOLFÈGE SAX</h1>
-  <div class="stats" aria-label="Progression">
-    <span id="stat-serie" title="Jours d’affilée">🔥 0</span>
-    <span id="stat-xp" title="Points">⭐ 0</span>
-  </div>
-  <button type="button" id="btn-menu" class="blanc" aria-expanded="false" aria-controls="menu" aria-label="Ouvrir le menu">☰</button>
-  <nav id="menu" aria-label="Menu principal">
-    <button type="button" class="blanc" data-vue="parcours">🗺️ Parcours</button>
-    <button type="button" class="blanc" data-vue="reperes">📖 Repères</button>
-    <button type="button" class="blanc" data-vue="sable">🧱 Bac à sable</button>
-    <button type="button" class="blanc" data-vue="accord">🎙️ Accordeur</button>
-    <button type="button" class="blanc" data-vue="reglages">⚙️ Réglages</button>
-    <button type="button" class="blanc" data-vue="apropos">ℹ️ À propos</button>
-    <button type="button" id="btn-plein-ecran" class="blanc">⛶ Plein écran</button>
-    <button type="button" id="btn-installer-nav" class="masque">📲 Installer</button>
-  </nav>
+<!-- ===== SECTION : Entête ===== -->
+<header id="entete">
+  <button type="button" id="btn-retour" class="btn-icone masque" aria-label="Retour">←</button>
+  <h1 id="titre-vue">SOLFÈGE SAX</h1>
+  <span id="puce-serie" class="puce" title="Jours d’affilée">🔥 0</span>
+  <span id="puce-xp" class="puce" title="Points d’expérience">⭐ 0</span>
 </header>
 
-<main>
-  <!-- Bienvenue : prénom et main -->
-  <section id="vue-accueil" class="carte masque" aria-label="Bienvenue">
-    <h2>Bienvenue !</h2>
-    <p class="consigne">Comment tu t’appelles ?</p>
-    <div class="reglage"><label for="saisie-prenom">Ton prénom</label>
-      <input type="text" id="saisie-prenom" maxlength="20" autocomplete="off" placeholder="Ton prénom"></div>
-    <div class="reglage"><label for="choix-main-accueil">Tu es…</label>
-      <select id="choix-main-accueil" autocomplete="off">
-        <option value="droite">Droitier(ère)</option>
-        <option value="gauche">Gaucher(ère)</option>
-      </select></div>
-    <p>La main sert à voir la note quand tu la glisses avec ton pouce. Tu peux changer ça dans les réglages.</p>
-    <div class="ligne"><button type="button" id="btn-commencer">C’est parti ! 🚀</button></div>
+<main id="principal">
+
+  <!-- Bienvenue : première ouverture -->
+  <section id="vue-bienvenue" class="vue masque" aria-labelledby="t-bienvenue">
+    <div class="salut"><svg id="mascotte-bienvenue" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <div class="bulle"><h2 id="t-bienvenue">BIENVENUE !</h2><p>Je suis Croche. Je vais t’apprendre à lire les notes et à jouer du saxophone.</p></div></div>
+    <div class="carte">
+      <label class="champ" for="saisie-prenom">Ton prénom ou ton surnom</label>
+      <input type="text" id="saisie-prenom" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false">
+      <p class="champ">Tu écris avec quelle main ?</p>
+      <p class="consigne-sable">Sur téléphone, je décale la note que tu déplaces pour que ton doigt ne la cache pas.</p>
+      <div class="duo">
+        <button type="button" class="btn blanc" data-main="droite" aria-pressed="true">✋ Droite</button>
+        <button type="button" class="btn blanc" data-main="gauche" aria-pressed="false">🤚 Gauche</button>
+      </div>
+      <div class="ligne"><button type="button" id="btn-commencer" class="btn large geant">C’est parti !</button></div>
+    </div>
   </section>
 
-  <!-- Vue 1 : parcours de leçons -->
-  <section id="vue-parcours" aria-label="Parcours">
-    <p class="consigne" id="salut">Choisis une leçon et gagne des étoiles ! 🌟</p>
-    <div id="carte-lecons" class="parcours"></div>
+  <!-- Accueil -->
+  <section id="vue-accueil" class="vue masque" aria-label="Accueil">
+    <div class="salut"><svg id="mascotte-accueil" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <div class="bulle" style="flex:1"><p id="accueil-salut"></p>
+        <p class="consigne-sable" id="accueil-objectif-texte"></p>
+        <div class="objectif" aria-hidden="true"><div id="accueil-objectif"></div></div></div></div>
+    <button type="button" id="btn-continuer" class="btn large geant">▶ Continuer</button>
+    <div class="tuiles" id="tuiles-accueil">
+      <button type="button" class="tuile" data-vue="parcours" style="--c:var(--vert);--cf:var(--vert-f)"><span class="emoji">🗺️</span>Parcours<small>Chapitres et leçons</small></button>
+      <button type="button" class="tuile" data-vue="defis" style="--c:var(--orange);--cf:var(--orange-f)"><span class="emoji">⏱️</span>Défis chrono<small>Bats ton record</small></button>
+      <button type="button" class="tuile" data-vue="voix" style="--c:var(--bleu);--cf:var(--bleu-f)"><span class="emoji">🗣️</span>Lecture à voix haute<small>Je t’écoute</small></button>
+      <button type="button" class="tuile" data-vue="morceaux" style="--c:var(--violet);--cf:var(--violet-f)"><span class="emoji">🎵</span>Morceaux<small>Écoute et joue</small></button>
+      <button type="button" class="tuile" data-vue="oreille" style="--c:#d6409f;--cf:#a42f79"><span class="emoji">👂</span>À l’oreille<small>Retrouve les mélodies</small></button>
+      <button type="button" class="tuile" data-vue="sable" style="--c:var(--jaune);--cf:var(--jaune-f)"><span class="emoji">🎹</span>Compositeur<small>Crée ta musique</small></button>
+      <button type="button" class="tuile" data-vue="accordeur" style="--c:#30a46c;--cf:#1f7a4f"><span class="emoji">🎷</span>Sax libre<small>Accordeur</small></button>
+      <button type="button" class="tuile" data-vue="reperes" style="--c:var(--rouge);--cf:var(--rouge-f)"><span class="emoji">📌</span>Repères<small>Mémo des notes</small></button>
+    </div>
   </section>
 
-  <!-- Vue 2 : tuto avant une leçon -->
-  <section id="vue-tuto" class="carte tuto masque" aria-label="Tuto de la leçon">
+  <!-- Parcours -->
+  <section id="vue-parcours" class="vue masque" aria-label="Parcours"><div id="carte-parcours"></div></section>
+
+  <!-- Tuto d’une leçon -->
+  <section id="vue-tuto" class="vue masque" aria-labelledby="tuto-titre">
     <h2 id="tuto-titre"></h2>
-    <ol id="tuto-etapes"></ol>
-    <div id="tuto-repere" class="repere"></div>
-    <div class="ligne"><button type="button" id="btn-tuto-go">Je commence ➡️</button><button type="button" id="btn-tuto-retour" class="blanc">Retour</button></div>
+    <div class="carte tuto"><ul id="tuto-lignes"></ul>
+      <div id="tuto-portee" class="cadre-portee masque"></div>
+      <div id="tuto-repere" class="repere masque"></div>
+      <div class="ligne">
+        <button type="button" id="btn-tuto-ecouter" class="btn bleu petit">🔊 Écouter les notes</button>
+        <button type="button" id="btn-tuto-lire" class="btn blanc petit">🗣️ Lire le texte</button>
+      </div></div>
+    <button type="button" id="btn-tuto-go" class="btn large geant">C’est parti !</button>
   </section>
 
-  <!-- Vue 3 : leçon en cours -->
-  <section id="vue-exo" class="masque" aria-label="Exercice">
-    <div class="exo-entete">
-      <button type="button" id="btn-quitter" class="blanc">✕ Quitter</button>
-      <div class="coeurs" id="coeurs" aria-label="Vies restantes"></div>
+  <!-- Exercice (leçon ou défi) -->
+  <section id="vue-exo" class="vue masque" aria-label="Exercice">
+    <div class="exo-haut">
+      <button type="button" id="btn-exo-quitter" class="btn-icone" aria-label="Quitter">✕</button>
+      <div class="barre" id="exo-barre-boite"><div id="exo-barre"></div></div>
+      <span id="exo-combo" aria-live="polite"></span>
     </div>
-    <div class="barre" aria-hidden="true"><div id="barre-progres"></div></div>
-    <p id="consigne-exo" class="consigne"></p>
-    <svg id="portee-exo" class="portee" viewBox="0 0 600 220" role="img" aria-label="Portée de l’exercice"></svg>
-    <div id="zone-exo"></div>
-    <p id="retour-exo" class="legende" aria-live="polite"></p>
+    <h2 id="exo-consigne" aria-live="polite"></h2>
+    <div id="exo-zone"></div>
+    <div id="exo-retour" class="retour masque" role="status">
+      <p id="exo-retour-texte"></p>
+      <button type="button" id="btn-exo-continuer" class="btn">Continuer</button>
+    </div>
+  </section>
+
+  <!-- Fin de leçon / de défi -->
+  <section id="vue-fin" class="vue masque" aria-label="Résultat"><div id="fin-contenu" class="resultat"></div></section>
+
+  <!-- Choix des défis -->
+  <section id="vue-defis" class="vue masque" aria-label="Défis chrono"><div id="defis-contenu"></div></section>
+
+  <!-- Lecture à voix haute -->
+  <section id="vue-voix" class="vue masque" aria-label="Lecture à voix haute"><div id="voix-contenu"></div></section>
+
+  <!-- Liste des morceaux -->
+  <section id="vue-morceaux" class="vue masque" aria-label="Morceaux"><div id="liste-morceaux"></div></section>
+
+  <!-- Lecteur audio -->
+  <section id="vue-lecteur" class="vue masque" aria-labelledby="lecteur-titre">
+    <h2 id="lecteur-titre"></h2>
+    <p id="lecteur-info" class="consigne-sable"></p>
+    <div id="lecteur-portee" class="defile"></div>
+    <div class="progres-lecture" id="lecteur-progres" role="slider" aria-label="Position dans le morceau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div></div></div>
+    <div class="commandes">
+      <button type="button" id="lect-jouer" class="btn geant">▶ Jouer</button>
+      <button type="button" id="lect-stop" class="btn blanc" aria-label="Revenir au début">⏮</button>
+      <button type="button" id="lect-boucle" class="btn blanc" aria-pressed="false">🔁 Boucle</button>
+      <button type="button" id="lect-metro" class="btn blanc" aria-pressed="false">🥁 Métronome</button>
+      <button type="button" id="lect-noms" class="btn blanc" aria-pressed="false">🔤 Noms</button>
+    </div>
+    <div class="commandes">
+      <label>🐢 <input type="range" id="lect-tempo" min="40" max="180" step="2" aria-label="Tempo"> 🐇 <b id="lect-tempo-val"></b></label>
+      <label>🎼 <select id="lect-instrument" aria-label="Instrument"></select></label>
+    </div>
     <div class="ligne">
-      <button type="button" id="btn-ecouter-exo" class="bleu">🔊 Réécouter</button>
-      <button type="button" id="btn-passer" class="jaune masque">Passer ➡️</button>
+      <button type="button" id="lect-sax" class="btn orange">🎷 Je joue avec mon sax</button>
+      <button type="button" id="lect-oreille" class="btn violet">👂 Refaire à l’oreille</button>
+      <button type="button" id="lect-composer" class="btn jaune">🎹 Modifier</button>
     </div>
+    <div id="lect-suivi" class="carte masque" aria-live="polite"></div>
   </section>
 
-  <!-- Vue 4 : repères (mots-clés pour lire la portée) -->
-  <section id="vue-reperes" class="carte texte-page masque" aria-label="Repères">
-    <h2>Repères</h2>
-    <div class="repere"><span class="mnemo">Mes Grands Bateaux Rouges Flottent</span><br>Les 5 lignes, de bas en haut : MI, SOL, SI, RÉ, FA.</div>
-    <div class="repere"><span class="mnemo">FACE</span><br>Les 4 espaces, de bas en haut : FA, LA, DO, MI.</div>
-    <div class="repere">Les notes qui débordent au-dessus ou en dessous ont des petites lignes en plus.</div>
-    <div class="repere"><strong>Valeurs :</strong> noire = 1 temps (pleine). Blanche = 2 temps (vide avec hampe). Ronde = 4 temps (vide, sans hampe).</div>
-  </section>
+  <!-- À l’oreille -->
+  <section id="vue-oreille" class="vue masque" aria-label="À l’oreille"><div id="oreille-contenu"></div></section>
 
-  <!-- Vue 5 : bac à sable -->
-  <section id="vue-sable" class="carte masque" aria-label="Bac à sable">
-    <p class="consigne">Touche la portée pour poser une note. Touche une note pour changer sa valeur. Appui long pour l’effacer.</p>
-    <div class="defile"><svg id="portee-sable" class="portee" viewBox="0 0 600 220" role="img" aria-label="Portée libre"></svg></div>
-    <p id="legende-sable" class="legende"></p>
-    <div class="ligne outils" aria-label="Valeurs">
-      <button type="button" id="sable-noire" class="blanc">⚫ Noire</button>
-      <button type="button" id="sable-blanche" class="blanc">⚪ Blanche</button>
-      <button type="button" id="sable-ronde" class="blanc">◯ Ronde</button>
-    </div>
-    <div class="ligne outils" aria-label="Altérations">
-      <button type="button" id="sable-diese" class="orange">♯ Dièse</button>
-      <button type="button" id="sable-bemol" class="orange">♭ Bémol</button>
-      <button type="button" id="sable-becarre" class="blanc">♮ Bécarre</button>
-      <button type="button" id="sable-mesure" class="vert">➕ Mesure</button>
-    </div>
+  <!-- Compositeur -->
+  <section id="vue-sable" class="vue masque" aria-label="Compositeur">
     <div class="ligne">
-      <button type="button" id="btn-jouer-partition" class="bleu">▶️ Jouer ma musique</button>
-      <button type="button" id="btn-gomme" class="rouge" aria-pressed="false">🧽 Gomme</button>
-      <button type="button" id="btn-effacer" class="jaune">🗑️ Tout effacer</button>
+      <input type="text" id="sable-titre" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Titre du morceau" placeholder="Titre de ton morceau" style="flex:1;min-width:160px">
+      <button type="button" id="sable-ouvrir" class="btn blanc petit">📂 Ouvrir</button>
+      <button type="button" id="sable-sauver" class="btn bleu petit">💾 Garder</button>
+    </div>
+    <p id="sable-aide" class="consigne-sable" aria-live="polite">Touche la portée pour poser une note. Appui long sur une note : la déplacer.</p>
+    <div id="sable-portee" class="defile"></div>
+    <div class="palette" id="sable-durees" aria-label="Durée des notes"></div>
+    <div class="palette" id="sable-outils" aria-label="Outils"></div>
+    <div class="commandes">
+      <button type="button" id="sable-jouer" class="btn geant">▶ Jouer</button>
+      <button type="button" id="sable-stop" class="btn blanc" aria-label="Revenir au début">⏮</button>
+      <button type="button" id="sable-boucle" class="btn blanc" aria-pressed="false">🔁</button>
+      <button type="button" id="sable-metro" class="btn blanc" aria-pressed="false">🥁</button>
+      <label>🐢 <input type="range" id="sable-tempo" min="40" max="180" step="2" aria-label="Tempo"> 🐇 <b id="sable-tempo-val"></b></label>
+      <label>Mesure <select id="sable-mesure" aria-label="Temps par mesure"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
     </div>
   </section>
 
-  <!-- Vue 6 : accordeur -->
-  <section id="vue-accord" class="carte masque" aria-label="Accordeur">
-    <p class="consigne">Joue une note : l’aiguille te dit si tu es juste.</p>
-    <div class="ligne"><button type="button" id="btn-micro">🎙️ Activer le micro</button></div>
-    <div class="cadran" aria-hidden="true"><div class="arc"></div><div id="aiguille" class="aiguille"></div></div>
-    <p id="nom-accord" class="grand-nom" aria-live="polite">—</p>
-    <p id="legende-accord" class="legende">Grave ← juste → aigu</p>
-  </section>
+  <!-- Accordeur / sax libre -->
+  <section id="vue-accordeur" class="vue masque" aria-label="Sax libre"><div id="accordeur-contenu"></div></section>
 
-  <!-- Vue 7 : réglages (prénom, main, sons) -->
-  <section id="vue-reglages" class="carte masque" aria-label="Réglages">
-    <h2>Réglages</h2>
-    <div class="reglage"><label for="reglage-prenom">Prénom</label>
-      <input type="text" id="reglage-prenom" maxlength="20" autocomplete="off"></div>
-    <div class="reglage"><label for="reglage-main">Main</label>
-      <select id="reglage-main" autocomplete="off">
-        <option value="droite">Droitier(ère)</option>
-        <option value="gauche">Gaucher(ère)</option>
-      </select></div>
-    <div class="reglage"><label for="choix-instrument">Son</label>
-      <select id="choix-instrument" autocomplete="off">
-        <option value="sax">Saxophone</option>
-        <option value="piano">Piano</option>
-        <option value="guitare">Guitare</option>
-      </select></div>
-    <div class="reglage"><label for="sr-attaque">Attaque du souffle (saxophone)</label><input type="range" id="sr-attaque" min="0.01" max="0.3" step="0.01"></div>
-    <div class="reglage"><label for="sr-filtre">Brillance (saxophone)</label><input type="range" id="sr-filtre" min="300" max="4000" step="50"></div>
-    <div class="reglage"><label for="sr-vibrato">Vibrato (saxophone)</label><input type="range" id="sr-vibrato" min="0" max="0.03" step="0.001"></div>
-    <div class="reglage"><label for="sr-souffle">Souffle (saxophone)</label><input type="range" id="sr-souffle" min="0" max="0.2" step="0.01"></div>
-    <div class="reglage"><label for="sr-volume">Volume</label><input type="range" id="sr-volume" min="0" max="1" step="0.05"></div>
-    <div class="reglage">
-      <label for="fichier-son">Mon propre son (fichier audio, pour l’instrument choisi)</label>
-      <input type="file" id="fichier-son" accept="audio/*">
-      <p id="etat-fichier" class="legende"></p>
-      <label for="note-fichier">Note jouée dans ton fichier</label>
-      <select id="note-fichier" autocomplete="off"></select>
-      <div class="ligne"><button type="button" id="btn-retirer-son" class="rouge">Retirer mon son</button></div>
+  <!-- Repères -->
+  <section id="vue-reperes" class="vue masque texte-page" aria-label="Repères"><div id="reperes-contenu"></div></section>
+
+  <!-- Réglages -->
+  <section id="vue-reglages" class="vue masque" aria-label="Réglages"><div id="reglages-contenu"></div></section>
+
+  <!-- À propos -->
+  <section id="vue-apropos" class="vue masque texte-page" aria-labelledby="t-apropos">
+    <h2 id="t-apropos">À PROPOS</h2>
+    <div class="carte">
+      <p><b>Solfège Sax</b>, version <span id="version-app"></span>. Une appli gratuite pour apprendre à lire les notes et à jouer du saxophone alto.</p>
+      <ul>
+        <li>Conçu par Tom Rougeaud, avec l’aide de l’IA Claude Opus 5.5 (Anthropic).</li>
+        <li>Licence : Creative Commons BY-NC 4.0 (partage autorisé, pas d’usage commercial).</li>
+        <li>Notes écrites pour saxophone alto en mi♭ : le son réel est une sixte majeure plus grave (réglable).</li>
+        <li>Sons : banque FluidR3_GM (Frank Wen), licence CC BY 3.0, via gleitz/midi-js-soundfonts.</li>
+        <li>Polices : Chewy (Apache 2.0), Nunito (SIL OFL), et une police musicale dérivée de Bravura (SIL OFL, Steinberg).</li>
+        <li>Morceaux : mélodies traditionnelles ou du domaine public, simplifiées.</li>
+      </ul>
+      <p><b>Limites connues :</b> la reconnaissance vocale dépend du navigateur (Chrome et Edge conseillés). La détection du saxophone a besoin d’un endroit calme et d’un micro autorisé.</p>
+      <div class="ligne"><button type="button" id="btn-installer-apropos" class="btn bleu">📲 Installer l’appli</button>
+        <button type="button" class="btn blanc" data-vue="confidentialite">🔒 Confidentialité</button></div>
     </div>
-    <div class="ligne"><button type="button" id="btn-tester-son" class="bleu">🔊 Tester le son</button></div>
   </section>
 
-  <!-- Vue 8 : à propos -->
-  <section id="vue-apropos" class="carte texte-page masque" aria-label="À propos">
-    <h2>À propos</h2>
-    <p><strong>Version :</strong> 1.1.0 · <strong>Auteur :</strong> Tom Rougeaud · <strong>Licence :</strong> CC BY-NC 4.0</p>
-    <p>Créée avec l’aide de l’IA : Claude Haiku 5.5 (Anthropic).</p>
-    <p><strong>Sons :</strong> par défaut, les sons sont fabriqués par l’appli. Tu peux importer tes propres fichiers audio dans les réglages.</p>
-    <p><strong>Limites :</strong> la justesse du saxophone est approximative. Pas encore testée avec un vrai saxophone.</p>
-    <div class="ligne"><button type="button" id="btn-installer-apropos">📲 Installer l’appli</button></div>
-    <h2>Confidentialité</h2>
-    <p>Aucune donnée n’est envoyée à un tiers. Aucun compte.</p>
-    <p>Ton prénom, ta main, tes réglages et ta progression sont gardés <strong>seulement sur cet appareil</strong>.</p>
-    <p>Le micro mesure seulement la hauteur du son, en direct. Rien n’est enregistré ni envoyé.</p>
-    <p>Le fichier son importé reste en mémoire le temps d’ouvrir l’appli : il n’est pas sauvegardé.</p>
+  <!-- Confidentialité -->
+  <section id="vue-confidentialite" class="vue masque texte-page" aria-labelledby="t-confid">
+    <h2 id="t-confid">CONFIDENTIALITÉ</h2>
+    <div class="carte">
+      <ul>
+        <li>Ton prénom, tes réglages, ta progression et tes morceaux sont gardés <b>uniquement sur cet appareil</b> (stockage du navigateur).</li>
+        <li>Aucun compte, aucune publicité, aucun traceur, aucune statistique.</li>
+        <li><b>Micro pour le saxophone</b> : le son est analysé sur l’appareil, en direct. Rien n’est enregistré ni envoyé.</li>
+        <li><b>Lecture à voix haute</b> : la reconnaissance de la voix est faite par ton navigateur. Selon le navigateur, ta voix peut être envoyée à son éditeur (par exemple Google pour Chrome, Apple pour Safari) pour être transformée en texte. Si le navigateur sait le faire sur l’appareil, l’appli le lui demande. Tu peux toujours répondre avec les boutons à la place.</li>
+        <li>Le micro ne s’allume que si tu le demandes. Un point rouge montre qu’il est actif.</li>
+        <li>Les fichiers de sons que tu importes restent sur l’appareil et ne sont pas gardés après fermeture.</li>
+        <li>Dans les réglages, tu peux <b>exporter</b> tes données (fichier à garder toi-même), les <b>importer</b> ou tout <b>effacer</b>.</li>
+      </ul>
+    </div>
   </section>
 </main>
 
-<!-- Fenêtre d’installation (accessible : role dialog, Échap pour fermer) -->
-<div id="fenetre-installation" class="fenetre-fond masque">
-  <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-installation">
-    <div class="fenetre-entete">
-      <h2 id="titre-installation">Installer l’appli ?</h2>
-      <button type="button" id="btn-fermer-install" class="rouge" aria-label="Fermer">✕</button>
+<!-- ===== SECTION : Navigation du bas ===== -->
+<nav id="nav-bas" aria-label="Navigation principale">
+  <button type="button" data-vue="accueil"><span aria-hidden="true">🏠</span>Accueil</button>
+  <button type="button" data-vue="parcours"><span aria-hidden="true">🗺️</span>Parcours</button>
+  <button type="button" data-vue="morceaux"><span aria-hidden="true">🎵</span>Morceaux</button>
+  <button type="button" data-vue="sable"><span aria-hidden="true">🎹</span>Créer</button>
+  <button type="button" id="btn-plus"><span aria-hidden="true">☰</span>Plus</button>
+</nav>
+
+<!-- ===== SECTION : Fenêtres ===== -->
+<div id="menu-plus" class="fond-fenetre masque">
+  <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="t-menu">
+    <div class="fenetre-entete"><h2 id="t-menu">MENU</h2><button type="button" class="btn-icone fermer" aria-label="Fermer">✕</button></div>
+    <button type="button" class="btn blanc large" data-vue="defis">⏱️ Défis chrono</button>
+    <button type="button" class="btn blanc large" data-vue="voix">🗣️ Lecture à voix haute</button>
+    <button type="button" class="btn blanc large" data-vue="oreille">👂 À l’oreille</button>
+    <button type="button" class="btn blanc large" data-vue="accordeur">🎷 Sax libre (accordeur)</button>
+    <button type="button" class="btn blanc large" data-vue="reperes">📌 Repères</button>
+    <button type="button" class="btn blanc large" data-vue="reglages">⚙️ Réglages</button>
+    <button type="button" class="btn blanc large" data-vue="apropos">ℹ️ À propos</button>
+    <button type="button" class="btn blanc large" data-vue="confidentialite">🔒 Confidentialité</button>
+    <button type="button" class="btn bleu large" id="btn-installer-menu">📲 Installer l’appli</button>
+    <button type="button" class="btn blanc large" id="btn-plein-ecran">⛶ Plein écran</button>
+  </div>
+</div>
+
+<div id="fenetre-installation" class="fond-fenetre masque">
+  <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="t-install">
+    <div class="fenetre-entete"><h2 id="t-install">INSTALLER L’APPLI ?</h2><button type="button" class="btn-icone fermer" aria-label="Fermer">✕</button></div>
+    <p>L’appli s’ouvrira comme une vraie appli, même sans internet. Rien n’est envoyé à un tiers.</p>
+    <div id="etapes-ios" class="masque">
+      <p>Sur iPhone ou iPad, dans Safari :</p>
+      <svg viewBox="0 0 300 90" role="img" aria-label="Partager, puis Sur l’écran d’accueil, puis Ajouter" style="width:100%">
+        <rect x="5" y="15" width="80" height="60" rx="12" fill="#ddf4ff" stroke="#1899d6" stroke-width="3"/>
+        <path d="M45 30v26M35 40l10-10 10 10M32 48v14h26V48" fill="none" stroke="#1899d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="100" y="50" font-size="22" fill="#777">→</text>
+        <rect x="120" y="15" width="80" height="60" rx="12" fill="#ddf4ff" stroke="#1899d6" stroke-width="3"/>
+        <rect x="145" y="30" width="30" height="30" rx="6" fill="none" stroke="#1899d6" stroke-width="4"/><path d="M160 37v16M152 45h16" stroke="#1899d6" stroke-width="4" stroke-linecap="round"/>
+        <text x="215" y="50" font-size="22" fill="#777">→</text>
+        <rect x="235" y="25" width="60" height="40" rx="10" fill="#58cc02"/><text x="265" y="51" font-size="15" font-weight="900" fill="#fff" text-anchor="middle">Ajouter</text>
+      </svg>
+      <ol><li>Touche <b>Partager</b> (carré avec une flèche).</li><li>Choisis <b>Sur l’écran d’accueil</b>.</li><li>Touche <b>Ajouter</b>.</li></ol>
     </div>
-    <p>L’appli s’ouvre comme une vraie appli, même sans connexion. Rien n’est envoyé à un tiers.</p>
-    <p id="etapes-ios" class="masque">Sur iPhone ou iPad : touche <strong>Partager</strong> (carré avec une flèche), puis <strong>Sur l’écran d’accueil</strong>, puis <strong>Ajouter</strong>.</p>
-    <p id="etapes-autre" class="masque">Ouvre le menu de ton navigateur et choisis <strong>Installer l’appli</strong> ou <strong>Ajouter à l’écran d’accueil</strong>.</p>
+    <p id="etapes-autre" class="masque">Ouvre le menu de ton navigateur (⋮) et choisis <b>Installer l’appli</b> ou <b>Ajouter à l’écran d’accueil</b>.</p>
     <div class="ligne">
-      <button type="button" id="btn-installer-maintenant">📲 Installer</button>
-      <button type="button" id="btn-plus-tard" class="jaune">Plus tard</button>
-      <button type="button" id="btn-ne-plus" class="blanc">Ne plus proposer</button>
+      <button type="button" id="btn-installer" class="btn">📲 Installer</button>
+      <button type="button" id="btn-plus-tard" class="btn jaune">Plus tard</button>
+      <button type="button" id="btn-ne-plus" class="btn blanc">Ne plus proposer</button>
     </div>
   </div>
 </div>
 
-<script src="bac-a-sable.js"></script>
-<script>
-/* ===== SECTION : Constantes ===== */
-
-// Noms des lettres, do (C) à si (B)
-const NOMS_LETTRES = ['do','ré','mi','fa','sol','la','si'];
-// Demi-tons depuis le do, pour chaque lettre naturelle
-const DEMI_TONS_LETTRE = [0,2,4,5,7,9,11];
-// Noms avec dièse, pour l’affichage de la note jouée
-const NOMS_CHROMATIQUES = ['do','do♯','ré','ré♯','mi','fa','fa♯','sol','sol♯','la','la♯','si'];
-// Décalage de l’alto en mi bémol : la note écrite est 9 demi-tons au-dessus du son réel
-const DECALAGE_ALTO = 9;
-// Plage des exercices : do4 (pas 28) à si5 (pas 41)
-const PAS_MIN = 28;
-const PAS_MAX = 41;
-// Ligne mi4 et écart entre deux pas, en pixels du viewBox
-const Y_MI4 = 170;
-const ECART_PAS = 7;
-// Durées des valeurs de notes, en secondes
-const DUREES = { noire: 0.6, blanche: 1.2, ronde: 2.4 };
-// Vies au début d’une leçon et points par bonne réponse
-const VIES_MAX = 3;
-const POINTS_BONNE_REPONSE = 10;
-// Volume sous lequel le micro est considéré comme silencieux
-const SEUIL_VOLUME = 0.01;
-// Justesse acceptée au saxophone, en cents, et images d’affilée pour valider
-const TOLERANCE_CENTS = 25;
-const IMAGES_STABLES = 4;
-// Bac à sable : espacement des cases et durée de l’appui long
-const X_PREMIERE_NOTE = 110;
-const ESPACE_NOTES = 70;
-const NB_CASES_SABLE = 7;
-const DELAI_APPUI_LONG = 600;
-// Décalage du fantôme au-dessus du doigt, en pixels (sur écran tactile)
-const DECALAGE_DOIGT_Y = -110;
-const DECALAGE_DOIGT_X = 60;
-// Délais : entre exercices, proposition d’installation, rappel « plus tard »
-const DELAI_SUIVANT = 1000;
-const DELAI_PROPOSITION = 2500;
-const DELAI_PLUS_TARD = 3 * 24 * 3600 * 1000;
-// Clés de stockage, préfixées par l’appli et la version du schéma
-const CLE_REGLAGES = 'solfege-sax-v3-reglages';
-const CLE_PROGRES = 'solfege-sax-v3-progres';
-const CLE_INSTALLATION = 'solfege-sax-v3-installation';
-
-/* ===== SECTION : Leçons, tutos et repères ===== */
-
-// Chaque leçon : titre, couleur, tuto (étapes et repère), et exercices tirés au hasard dans « pool ».
-// pool = pas de portée autorisés (28 = do4 … 41 = si5).
-const LECONS = [
-  { id: 'l1', titre: 'Une note', emoji: '🎵', couleur: '#58cc02',
-    tuto: { etapes: ['Touche 🔊 pour écouter la note.', 'Repère son nom : do, ré, mi, fa, sol, la ou si.', 'Touche la bonne bulle.'],
-            repere: 'Sept noms seulement : DO RÉ MI FA SOL LA SI. Ils reviennent ensuite en boucle.' },
-    exos: [{ type: 'choisis', pool: [30, 32, 34], n: 4 }] },
-  { id: 'l2', titre: 'Place la note', emoji: '🎯', couleur: '#ff9600',
-    tuto: { etapes: ['La bulle orange est ta note.', 'Glisse-la sur la ligne ou l’espace demandé.', 'Sur téléphone, la note s’affiche au-dessus de ton doigt.'],
-            repere: 'Glisse doucement : la note suit ton doigt et la portée te montre où elle se pose.' },
-    exos: [{ type: 'glisse', pool: [30, 32, 34], n: 4 }] },
-  { id: 'l3', titre: 'Lis la portée', emoji: '👀', couleur: '#1cb0f6',
-    tuto: { etapes: ['Regarde la note sur la portée.', 'Compte les lignes et les espaces à partir du bas.', 'Donne son nom, sans l’écouter.'],
-            repere: 'Lignes : MES GRANDS BATEAUX ROUGES FLOTTENT (MI SOL SI RÉ FA). Espaces : FACE (FA LA DO MI).' },
-    exos: [{ type: 'lis', pool: [30, 31, 32, 33, 34, 35, 36], n: 5 }] },
-  { id: 'l4', titre: 'Lignes et espaces', emoji: '🪜', couleur: '#db2777',
-    tuto: { etapes: ['Une note sur une ligne ou dans un espace a un nom différent.', 'Vérifie avec le repère, puis choisis.'],
-            repere: 'Une note sur une ligne : elle traverse la ligne. Dans un espace : elle est entre deux lignes.' },
-    exos: [{ type: 'choisis', pool: [28,29,30,31,32,33,34,35,36,37,38,39,40,41], n: 6 }] },
-  { id: 'l5', titre: 'Joue-la !', emoji: '🎷', couleur: '#7c3aed',
-    tuto: { etapes: ['Active le micro.', 'Joue la note demandée, sans bouger le doigt.', 'L’aiguille doit rester au centre.'],
-            repere: 'Souffle doucement et régulièrement. Une note tenue donne une aiguille stable.' },
-    exos: [{ type: 'sax', pool: [30,31,32,33,34,35,36], n: 3 }] },
-  { id: 'l6', titre: 'Deux notes', emoji: '🎶', couleur: '#ffc800',
-    tuto: { etapes: ['Écoute la mélodie (deux notes).', 'Glisse le nom de la première note dans la première case.', 'Puis celui de la deuxième.'],
-            repere: 'Une mélodie se lit de gauche à droite, comme un texte.' },
-    exos: [{ type: 'suite', longueur: 2, pool: [28,29,30,31,32,33,34,35,36,37,38,39,40,41], n: 3 }] },
-  { id: 'l7', titre: 'Quatre notes', emoji: '🏆', couleur: '#ff9600',
-    tuto: { etapes: ['Écoute les quatre notes.', 'Place chaque nom dans sa case, de gauche à droite.'],
-            repere: 'Pour te repérer : une note qui monte est plus haute sur la portée.' },
-    exos: [{ type: 'suite', longueur: 4, pool: [28,29,30,31,32,33,34,35,36,37,38,39,40,41], n: 2 }] },
-  { id: 'l8', titre: 'Les valeurs', emoji: '⚫', couleur: '#db2777',
-    tuto: { etapes: ['Trouve la valeur de la note.', 'Noire, blanche ou ronde.'],
-            repere: 'NOIRE = 1 temps (pleine). BLANCHE = 2 temps (vide avec hampe). RONDE = 4 temps (vide, sans hampe).' },
-    exos: [{ type: 'valeur', pool: [30,32,34,36], n: 5 }] }
-];
-
-/* ===== SECTION : Réglages et état de l’appli ===== */
-
-// Réglages par défaut. Ils sont gardés sur l’appareil (sauf le fichier son).
-const REGLAGES_PAR_DEFAUT = {
-  prenom: '',
-  main: 'droite',
-  instrument: 'sax',
-  noteFichier: 60,
-  synth: { attaque: 0.06, filtre: 2000, vibrato: 0.01, souffle: 0.05, volume: 0.9 }
-};
-let reglages = JSON.parse(JSON.stringify(REGLAGES_PAR_DEFAUT));
-let progres = { version: 3, xp: 0, serie: 0, derniere: null, faites: {} };
-let leconEnCours = null;      // leçon en cours
-let leconEnTuto = null;       // leçon dont le tuto est affiché
-let indexLecon = 0;           // index de la leçon dans LECONS
-let exercices = [];           // exercices tirés pour la leçon en cours
-let indexExo = 0;             // exercice affiché
-let vies = VIES_MAX;          // vies restantes
-let exoBloque = false;        // vrai pendant la transition entre deux exercices
-let exoCourant = null;        // exercice affiché
-let ctxAudio = null;          // contexte audio (créé après un geste de l’élève)
-let flux = null;              // flux du micro
-let analyseur = null;
-let boucleActive = false;     // vrai quand l’analyse du micro doit tourner
-let imagesJuste = 0;
-let notesSable = [];          // cases du bac à sable : {pas, type} ou null
-let modeGomme = false;
-let appuiLong = null;
-let appuiCase = -1;
-let jeuEnCours = false;
-let echantillons = {};       // fichiers son importés (en mémoire seulement), par instrument
-let invitePourInstaller = null;
-let memoire = {};
-
-/* ===== SECTION : Utilitaires ===== */
-
-// Affiche un message sous l’exercice.
-function dire(texte, type) {
-  const zone = document.getElementById('retour-exo');
-  zone.textContent = texte;
-  zone.className = 'legende ' + (type || '');
-}
-
-// Crée un élément SVG avec ses attributs.
-function creerSvg(balise, attributs) {
-  const e = document.createElementNS('http://www.w3.org/2000/svg', balise);
-  for (const cle in attributs) e.setAttribute(cle, attributs[cle]);
-  return e;
-}
-
-// Crée un élément HTML avec sa classe et son texte (sans innerHTML).
-function creer(balise, classe, texte) {
-  const e = document.createElement(balise);
-  if (classe) e.className = classe;
-  if (texte !== undefined) e.textContent = texte;
-  return e;
-}
-
-// Tire un élément au hasard dans un tableau.
-function choisirAuHasard(tableau) {
-  return tableau[Math.floor(Math.random() * tableau.length)];
-}
-
-// Vibration courte sur téléphone, si l’appareil la permet.
-function vibrer() {
-  try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { /* non disponible */ }
-}
-
-// Convertit un pas de portée en numéro MIDI (do4 = 60).
-function midiDuPas(pas) {
-  const octave = Math.floor(pas / 7);
-  const lettre = ((pas % 7) + 7) % 7;
-  return (octave + 1) * 12 + DEMI_TONS_LETTRE[lettre];
-}
-
-// Convertit un numéro MIDI en pas de portée, ou null si ce n’est pas une note naturelle.
-function pasDuMidi(midi) {
-  const pc = ((midi % 12) + 12) % 12;
-  const lettre = DEMI_TONS_LETTRE.indexOf(pc);
-  if (lettre < 0) return null;
-  return (Math.floor(midi / 12) - 1) * 7 + lettre;
-}
-
-// Nom français d’un pas (ex. « mi »), sans l’octave.
-function nomDuPas(pas) {
-  return NOMS_LETTRES[((pas % 7) + 7) % 7];
-}
-
-// Nom avec dièse et octave, pour l’accordeur (ex. « la4 »).
-function nomDuMidi(midi) {
-  return NOMS_CHROMATIQUES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
-}
-
-// Fréquence en hertz d’un numéro MIDI (la4 = 440 Hz).
-function frequenceDuMidi(midi) {
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-
-// Hauteur (y) d’un pas, en pixels du viewBox.
-function yDuPas(pas) {
-  return Y_MI4 - (pas - 30) * ECART_PAS;
-}
-
-// Lit le stockage ; repli en mémoire si indisponible (navigation privée, aperçu).
-function lireStockage(cle) {
-  try {
-    const v = localStorage.getItem(cle);
-    return v === null ? (memoire[cle] || null) : v;
-  } catch (e) {
-    return memoire[cle] || null;
-  }
-}
-
-// Écrit dans le stockage, avec repli en mémoire.
-function ecrireStockage(cle, valeur) {
-  memoire[cle] = valeur;
-  try { localStorage.setItem(cle, valeur); } catch (e) { /* stockage indisponible */ }
-}
-
-// Date du jour au format AAAA-MM-JJ.
-function dateTexte(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-
-/* ===== SECTION : Réglages, progression et série ===== */
-
-// Charge les réglages ; un format inconnu revient aux valeurs par défaut sans erreur.
-function chargerReglages() {
-  try {
-    const brut = lireStockage(CLE_REGLAGES);
-    const donnees = brut ? JSON.parse(brut) : null;
-    if (donnees && typeof donnees === 'object') {
-      reglages = Object.assign(JSON.parse(JSON.stringify(REGLAGES_PAR_DEFAUT)), donnees);
-      reglages.synth = Object.assign({}, REGLAGES_PAR_DEFAUT.synth, donnees.synth || {});
-    }
-  } catch (e) {
-    reglages = JSON.parse(JSON.stringify(REGLAGES_PAR_DEFAUT));
-  }
-}
-
-// Enregistre les réglages sur l’appareil.
-function sauverReglages() {
-  ecrireStockage(CLE_REGLAGES, JSON.stringify(reglages));
-}
-
-// Charge la progression ; un format inconnu repart d’un état propre.
-function chargerProgres() {
-  try {
-    const brut = lireStockage(CLE_PROGRES);
-    const donnees = brut ? JSON.parse(brut) : null;
-    if (donnees && donnees.version === 3) progres = donnees;
-  } catch (e) {
-    // Données illisibles : on garde l’état propre par défaut
-  }
-}
-
-// Enregistre la progression sur l’appareil.
-function sauverProgres() {
-  ecrireStockage(CLE_PROGRES, JSON.stringify(progres));
-}
-
-// Met à jour la série de jours d’affilée à l’ouverture d’une leçon.
-function majSerie() {
-  const aujourd = dateTexte(new Date());
-  if (progres.derniere === aujourd) return;
-  const hier = dateTexte(new Date(Date.now() - 24 * 3600 * 1000));
-  progres.serie = progres.derniere === hier ? progres.serie + 1 : 1;
-  progres.derniere = aujourd;
-  sauverProgres();
-}
-
-// Affiche les points et la série dans l’en-tête, et le prénom dans le parcours.
-function afficherStats() {
-  document.getElementById('stat-xp').textContent = '⭐ ' + progres.xp;
-  document.getElementById('stat-serie').textContent = '🔥 ' + progres.serie;
-  const salut = document.getElementById('salut');
-  salut.textContent = reglages.prenom
-    ? 'Allez, ' + reglages.prenom + ' ! Choisis une leçon et gagne des étoiles 🌟'
-    : 'Choisis une leçon et gagne des étoiles 🌟';
-}
-
-// Une leçon est débloquée si c’est la première, ou si la précédente a au moins une étoile.
-function leconDebloquee(index) {
-  if (index === 0) return true;
-  return (progres.faites[LECONS[index - 1].id] || 0) > 0;
-}
-
-/* ===== SECTION : Audio : moteurs de son, échantillons et récompenses ===== */
-
-// Crée le contexte audio au premier geste de l’élève.
-function obtenirAudio() {
-  if (!ctxAudio) {
-    try { ctxAudio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctxAudio = null; }
-  }
-  if (ctxAudio && ctxAudio.state === 'suspended') ctxAudio.resume();
-  return ctxAudio;
-}
-
-// Enveloppe de volume : attaque, tenue, extinction en fin de durée.
-function enveloppe(gain, debut, duree, attaque, niveau) {
-  gain.gain.setValueAtTime(0.0001, debut);
-  gain.gain.exponentialRampToValueAtTime(niveau, debut + attaque);
-  gain.gain.setValueAtTime(niveau, debut + duree);
-  gain.gain.exponentialRampToValueAtTime(0.0001, debut + duree + 0.25);
-}
-
-// Bruit blanc court, pour le souffle du saxophone et la frappe du piano.
-function bruitBlanc(c, duree) {
-  const tampon = c.createBuffer(1, Math.ceil(c.sampleRate * (duree + 0.4)), c.sampleRate);
-  const donnees = tampon.getChannelData(0);
-  for (let i = 0; i < donnees.length; i++) donnees[i] = Math.random() * 2 - 1;
-  return tampon;
-}
-
-// Son de saxophone de synthèse. Ses réglages (attaque, brillance, vibrato, souffle) viennent des réglages.
-function jouerSaxophone(c, f, duree, sortie) {
-  const s = reglages.synth;
-  const debut = c.currentTime;
-  const osc = c.createOscillator();
-  osc.type = 'sawtooth';
-  osc.frequency.value = f;
-  // Vibrato : ondulation de la hauteur, proportionnelle à la fréquence
-  const lfo = c.createOscillator();
-  lfo.frequency.value = 5.5;
-  const profondeur = c.createGain();
-  profondeur.gain.value = f * s.vibrato;
-  lfo.connect(profondeur).connect(osc.frequency);
-  // Filtre passe-bas : plus il est bas, plus le son est rond et moins il sonne « métal »
-  const filtre = c.createBiquadFilter();
-  filtre.type = 'lowpass';
-  filtre.frequency.value = s.filtre;
-  filtre.Q.value = 2;
-  const gain = c.createGain();
-  enveloppe(gain, debut, duree, s.attaque, 0.28);
-  osc.connect(filtre).connect(gain).connect(sortie);
-  // Souffle : bruit filtré autour de la hauteur
-  const souffle = c.createBufferSource();
-  souffle.buffer = bruitBlanc(c, duree);
-  const bande = c.createBiquadFilter();
-  bande.type = 'bandpass';
-  bande.frequency.value = f * 2;
-  bande.Q.value = 1.2;
-  const gainSouffle = c.createGain();
-  enveloppe(gainSouffle, debut, duree, s.attaque + 0.02, s.souffle);
-  souffle.connect(bande).connect(gainSouffle).connect(sortie);
-  const fin = debut + duree + 0.3;
-  osc.start(debut); lfo.start(debut); souffle.start(debut);
-  osc.stop(fin); lfo.stop(fin); souffle.stop(fin);
-}
-
-// Son de piano de synthèse : harmoniques qui s’éteignent à des vitesses différentes, avec la frappe.
-function jouerPiano(c, f, duree, sortie) {
-  const debut = c.currentTime;
-  [[1, 1], [2, 0.45], [3, 0.25], [4, 0.12], [5, 0.06]].forEach(([n, intensite]) => {
-    const osc = c.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = f * n * (1 + 0.0003 * n * n);
-    const gain = c.createGain();
-    gain.gain.setValueAtTime(0.3 * intensite, debut);
-    gain.gain.exponentialRampToValueAtTime(0.0001, debut + (duree * 1.6) / n + 0.4);
-    osc.connect(gain).connect(sortie);
-    osc.start(debut);
-    osc.stop(debut + duree + 1.2);
-  });
-  const frappe = c.createBufferSource();
-  frappe.buffer = bruitBlanc(c, 0.05);
-  const hautes = c.createBiquadFilter();
-  hautes.type = 'highpass';
-  hautes.frequency.value = 2500;
-  const gainFrappe = c.createGain();
-  gainFrappe.gain.setValueAtTime(0.2, debut);
-  gainFrappe.gain.exponentialRampToValueAtTime(0.0001, debut + 0.03);
-  frappe.connect(hautes).connect(gainFrappe).connect(sortie);
-  frappe.start(debut);
-  frappe.stop(debut + 0.05);
-}
-
-// Son de guitare de synthèse : pincement brillant qui s’adoucit.
-function jouerGuitare(c, f, duree, sortie) {
-  const debut = c.currentTime;
-  const osc = c.createOscillator();
-  osc.type = 'triangle';
-  osc.frequency.value = f;
-  const filtre = c.createBiquadFilter();
-  filtre.type = 'lowpass';
-  filtre.frequency.setValueAtTime(Math.min(8000, f * 10), debut);
-  filtre.frequency.exponentialRampToValueAtTime(Math.max(200, f * 1.5), debut + duree + 0.5);
-  const gain = c.createGain();
-  gain.gain.setValueAtTime(0.4, debut);
-  gain.gain.exponentialRampToValueAtTime(0.0001, debut + duree + 0.8);
-  osc.connect(filtre).connect(gain).connect(sortie);
-  const partiel = c.createOscillator();
-  partiel.type = 'sine';
-  partiel.frequency.value = f * 2;
-  const gainPartiel = c.createGain();
-  gainPartiel.gain.setValueAtTime(0.12, debut);
-  gainPartiel.gain.exponentialRampToValueAtTime(0.0001, debut + duree * 0.6 + 0.3);
-  partiel.connect(gainPartiel).connect(sortie);
-  osc.start(debut); partiel.start(debut);
-  osc.stop(debut + duree + 1); partiel.stop(debut + duree + 1);
-}
-
-// Bibliothèque : chaque instrument a son moteur de synthèse et son décalage.
-// Le saxophone joue le son réel de l’alto ; piano et guitare jouent la note écrite.
-const BIBLIOTHEQUE_SONS = {
-  sax:     { nom: 'Saxophone', moteur: jouerSaxophone, decalage: DECALAGE_ALTO },
-  piano:   { nom: 'Piano', moteur: jouerPiano, decalage: 0 },
-  guitare: { nom: 'Guitare', moteur: jouerGuitare, decalage: 0 }
-};
-
-// Joue un son importé par l’élève, accordé sur la note voulue (ajustement de la vitesse de lecture).
-function jouerEchantillon(c, buffer, midiSonne, midiRef, duree, sortie) {
-  const source = c.createBufferSource();
-  source.buffer = buffer;
-  // Rapport entre la fréquence voulue et celle de la note enregistrée
-  source.playbackRate.value = frequenceDuMidi(midiSonne) / frequenceDuMidi(midiRef);
-  const gain = c.createGain();
-  enveloppe(gain, c.currentTime, duree, 0.02, 0.9);
-  source.connect(gain).connect(sortie);
-  source.start(c.currentTime);
-  source.stop(c.currentTime + duree + 0.3);
-}
-
-// Joue une note écrite (numéro MIDI) avec l’instrument choisi, pendant duree secondes.
-function jouerNote(midiEcrit, duree) {
-  const c = obtenirAudio();
-  if (!c) { dire('Le son n’est pas disponible sur cet appareil.', 'erreur'); return; }
-  const son = BIBLIOTHEQUE_SONS[reglages.instrument];
-  const sortie = c.createGain();
-  sortie.gain.value = reglages.synth.volume;
-  sortie.connect(c.destination);
-  const midiSonne = midiEcrit - son.decalage;
-  if (echantillons[reglages.instrument]) {
-    jouerEchantillon(c, echantillons[reglages.instrument], midiSonne, reglages.noteFichier, duree || 1.2, sortie);
-  } else {
-    son.moteur(c, frequenceDuMidi(midiSonne), duree || 1.2, sortie);
-  }
-}
-
-// Son de récompense : petit arpège joyeux.
-function sonRecompense() {
-  const c = obtenirAudio();
-  if (!c) return;
-  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-    const o = c.createOscillator();
-    const g = c.createGain();
-    const t = c.currentTime + i * 0.09;
-    o.type = 'sine';
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-    o.connect(g).connect(c.destination);
-    o.start(t); o.stop(t + 0.3);
-  });
-}
-
-// Son d’erreur doux : une note basse qui descend.
-function sonErreur() {
-  const c = obtenirAudio();
-  if (!c) return;
-  const o = c.createOscillator();
-  const g = c.createGain();
-  o.type = 'triangle';
-  o.frequency.setValueAtTime(220, c.currentTime);
-  o.frequency.exponentialRampToValueAtTime(150, c.currentTime + 0.25);
-  g.gain.setValueAtTime(0.2, c.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.3);
-  o.connect(g).connect(c.destination);
-  o.start(); o.stop(c.currentTime + 0.35);
-}
-
-/* ===== SECTION : Dessin de la portée ===== */
-
-// Dessine la portée et les notes données dans un SVG.
-// notes : tableau de {x, pas, type, apercu} ; type = 'noire', 'blanche' ou 'ronde' ; apercu = note semi-transparente.
-function dessinerPortee(svg, notes) {
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
-  for (let i = 0; i < 5; i++) {
-    svg.appendChild(creerSvg('line', { x1: 30, x2: 570, y1: Y_MI4 - i * 2 * ECART_PAS, y2: Y_MI4 - i * 2 * ECART_PAS, stroke: '#3c3c3c', 'stroke-width': 2 }));
-  }
-  const cle = creerSvg('text', { x: 36, y: 158, 'font-size': 92, fill: '#58a700' });
-  cle.textContent = '\u{1D11E}';
-  svg.appendChild(cle);
-  svg.appendChild(creerSvg('line', { x1: 570, x2: 570, y1: yDuPas(38), y2: yDuPas(30), stroke: '#3c3c3c', 'stroke-width': 2.5 }));
-  notes.forEach(n => {
-    if (!n) return;
-    dessinerLignesSupplementaires(svg, n.x, n.pas);
-    dessinerNote(svg, n.x, n.pas, n.type, n.apercu);
-  });
-}
-
-// Petites lignes au-dessus ou en dessous de la portée, pour une note hors portée.
-function dessinerLignesSupplementaires(svg, x, pas) {
-  if (pas <= 28) {
-    for (let t = 28; t >= pas; t--) {
-      if (t % 2 === 0) svg.appendChild(creerSvg('line', { x1: x - 16, x2: x + 16, y1: yDuPas(t), y2: yDuPas(t), stroke: '#3c3c3c', 'stroke-width': 2 }));
-    }
-  }
-  if (pas >= 40) {
-    for (let t = 40; t <= pas; t++) {
-      if (t % 2 === 0) svg.appendChild(creerSvg('line', { x1: x - 16, x2: x + 16, y1: yDuPas(t), y2: yDuPas(t), stroke: '#3c3c3c', 'stroke-width': 2 }));
-    }
-  }
-}
-
-// Dessine une note : tête (pleine ou creuse), hampe si besoin. L’aperçu est à moitié transparent.
-function dessinerNote(svg, x, pas, type, apercu) {
-  const y = yDuPas(pas);
-  const couleur = '#1cb0f6';
-  const opacite = apercu ? 0.5 : 1;
-  svg.appendChild(creerSvg('ellipse', {
-    cx: x, cy: y, rx: 10, ry: 7, transform: 'rotate(-18 ' + x + ' ' + y + ')',
-    fill: type === 'noire' ? couleur : '#ffffff', stroke: couleur, 'stroke-width': 3, opacity: opacite
-  }));
-  if (type !== 'ronde') {
-    const d = pas < 34 ? [x + 9, y, y - 42] : [x - 9, y, y + 42];
-    svg.appendChild(creerSvg('line', { x1: d[0], x2: d[0], y1: d[1], y2: d[2], stroke: couleur, 'stroke-width': 2.5, opacity: opacite }));
-  }
-}
-
-/* ===== SECTION : Glisser-déposer (souris et tactile) ===== */
-
-// Rend un élément glissable. Sur écran tactile, le fantôme est décalé au-dessus du doigt,
-// côté opposé à la main : la note et la portée restent visibles.
-// onMouvement(x, y) : appelé pendant le glissement ; onDepot(x, y, élément) : appelé au lâcher.
-function rendreGlissable(element, onMouvement, onDepot) {
-  element.style.touchAction = 'none';
-  element.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    const tactile = e.pointerType === 'touch';
-    // Droitier : le fantôme part à gauche et en haut. Gaucher : à droite et en haut.
-    const decalX = tactile ? (reglages.main === 'gauche' ? DECALAGE_DOIGT_X : -DECALAGE_DOIGT_X) : 0;
-    const decalY = tactile ? DECALAGE_DOIGT_Y : 0;
-    const fantome = element.cloneNode(true);
-    fantome.classList.add('fantome');
-    document.body.appendChild(fantome);
-    const position = (ev) => ({ x: ev.clientX + decalX, y: ev.clientY + decalY });
-    const deplacer = (ev) => {
-      const p = position(ev);
-      fantome.style.left = p.x + 'px';
-      fantome.style.top = p.y + 'px';
-      if (onMouvement) onMouvement(p.x, p.y);
-    };
-    const nettoyer = () => {
-      element.removeEventListener('pointermove', deplacer);
-      element.removeEventListener('pointerup', lacher);
-      element.removeEventListener('pointercancel', annuler);
-      fantome.remove();
-    };
-    const lacher = (ev) => {
-      const p = position(ev);
-      nettoyer();
-      onDepot(p.x, p.y, element);
-    };
-    const annuler = () => nettoyer();
-    deplacer(e);
-    element.setPointerCapture(e.pointerId);
-    element.addEventListener('pointermove', deplacer);
-    element.addEventListener('pointerup', lacher);
-    element.addEventListener('pointercancel', annuler);
-  });
-}
-
-// Pas de portée correspondant à un point (x, y) de l’écran, ou null si le point est hors de la portée.
-function pasAuPoint(svg, x, y) {
-  const r = svg.getBoundingClientRect();
-  if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
-  const yV = (y - r.top) * (220 / r.height);
-  return Math.max(22, Math.min(46, Math.round(30 + (Y_MI4 - yV) / ECART_PAS)));
-}
-
-/* ===== SECTION : Affichage des exercices ===== */
-
-// Affiche les vies sous forme de cœurs.
-function afficherVies() {
-  document.getElementById('coeurs').textContent = '❤️'.repeat(vies) + '🤍'.repeat(VIES_MAX - vies);
-}
-
-// Affiche l’avancée de la leçon.
-function afficherBarre() {
-  const pourcent = exercices.length ? Math.round((indexExo / exercices.length) * 100) : 0;
-  document.getElementById('barre-progres').style.width = pourcent + '%';
-}
-
-// Efface la zone d’interaction et masque le bouton « passer ».
-function viderZoneExo() {
-  const zone = document.getElementById('zone-exo');
-  while (zone.firstChild) zone.removeChild(zone.firstChild);
-  document.getElementById('btn-passer').classList.add('masque');
-}
-
-// Crée les sept boutons de noms (do à si) ; onChoix reçoit l’index de la lettre.
-function boutonsNoms(zone, onChoix) {
-  const grille = creer('div', 'bulles');
-  NOMS_LETTRES.forEach((nom, i) => {
-    const b = creer('button', i % 2 ? 'bleu' : '', nom.charAt(0).toUpperCase() + nom.slice(1));
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Répondre ' + nom);
-    b.addEventListener('click', () => onChoix(i));
-    grille.appendChild(b);
-  });
-  zone.appendChild(grille);
-}
-
-// Lance l’exercice courant selon son type.
-function lancerExercice() {
-  exoBloque = false;
-  exoCourant = exercices[indexExo];
-  viderZoneExo();
-  dire('');
-  afficherBarre();
-  const zone = document.getElementById('zone-exo');
-  const svg = document.getElementById('portee-exo');
-  const consigne = document.getElementById('consigne-exo');
-  const pas = exoCourant.pas;
-  svg.classList.remove('cible');
-
-  if (exoCourant.type === 'choisis') {
-    consigne.textContent = 'Écoute, puis choisis le bon nom';
-    dessinerPortee(svg, [{ x: 300, pas: pas, type: 'ronde' }]);
-    boutonsNoms(zone, (i) => verifierReponse(i === ((pas % 7) + 7) % 7, 'C’était ' + nomDuPas(pas) + '.'));
-    jouerNote(midiDuPas(pas), DUREES.ronde);
-  } else if (exoCourant.type === 'lis') {
-    consigne.textContent = 'Regarde la note, sans l’écouter';
-    dessinerPortee(svg, [{ x: 300, pas: pas, type: 'ronde' }]);
-    boutonsNoms(zone, (i) => verifierReponse(i === ((pas % 7) + 7) % 7, 'C’était ' + nomDuPas(pas) + '.'));
-  } else if (exoCourant.type === 'valeur') {
-    consigne.textContent = 'Quelle est la valeur de cette note ?';
-    const type = choisirAuHasard(['noire', 'blanche', 'ronde']);
-    exoCourant.typeNote = type;
-    dessinerPortee(svg, [{ x: 300, pas: pas, type: type }]);
-    const grille = creer('div', 'bulles');
-    [['noire', '⚫ Noire'], ['blanche', '⚪ Blanche'], ['ronde', '◯ Ronde']].forEach(([val, libelle]) => {
-      const b = creer('button', 'bleu', libelle);
-      b.type = 'button';
-      b.addEventListener('click', () => verifierReponse(val === type, 'C’était une ' + type + '.'));
-      grille.appendChild(b);
-    });
-    zone.appendChild(grille);
-    jouerNote(midiDuPas(pas), DUREES[type]);
-  } else if (exoCourant.type === 'glisse') {
-    consigne.textContent = 'Glisse la bulle sur la bonne place';
-    dessinerPortee(svg, []);
-    const plateau = creer('div', 'plateau');
-    const bulle = creer('div', 'chip', '●');
-    plateau.appendChild(bulle);
-    zone.appendChild(plateau);
-    // L’aperçu suit le fantôme : l’élève voit où la note va se poser
-    const apercu = (x, y) => {
-      const p = pasAuPoint(svg, x, y);
-      dessinerPortee(svg, p === null ? [] : [{ x: 300, pas: p, type: 'ronde', apercu: true }]);
-    };
-    rendreGlissable(bulle, apercu, (x, y) => {
-      const pasLache = pasAuPoint(svg, x, y);
-      if (pasLache === null) { dire('Glisse la bulle sur la portée.', 'erreur'); dessinerPortee(svg, []); return; }
-      dessinerPortee(svg, [{ x: 300, pas: pasLache, type: 'ronde' }]);
-      if (exoBloque) return;
-      if (pasLache === pas) verifierReponse(true, '');
-      else verifierReponse(false, pasLache < pas ? 'Plus haut ⬆️' : 'Plus bas ⬇️');
-    });
-    jouerNote(midiDuPas(pas), DUREES.ronde);
-  } else if (exoCourant.type === 'suite') {
-    consigne.textContent = 'Écoute la mélodie, puis glisse chaque nom dans la bonne case';
-    dessinerPortee(svg, []);
-    const suite = exoCourant.suite;
-    const plateau = creer('div', 'plateau');
-    const cases = suite.map((p, i) => {
-      const c = creer('div', 'case', '?');
-      c.dataset.case = String(i);
-      plateau.appendChild(c);
-      return c;
-    });
-    zone.appendChild(plateau);
-    const banque = creer('div', 'plateau');
-    NOMS_LETTRES.forEach(nom => {
-      const b = creer('div', 'chip nom', nom);
-      banque.appendChild(b);
-      rendreGlissable(b, null, (x, y, element) => {
-        if (exoBloque) return;
-        const el = document.elementFromPoint(x, y);
-        const cellule = el && el.closest ? el.closest('[data-case]') : null;
-        if (!cellule) { dire('Glisse le nom dans une case.', 'erreur'); return; }
-        const i = parseInt(cellule.dataset.case, 10);
-        if (cellule.classList.contains('pleine')) return;
-        if (nom === nomDuPas(suite[i])) {
-          cellule.textContent = nom;
-          cellule.classList.add('pleine');
-          element.classList.add('masque');
-          const notesPosees = [];
-          suite.forEach((p, k) => {
-            if (cases[k].classList.contains('pleine')) notesPosees.push({ x: 110 + k * 90, pas: p, type: 'ronde' });
-          });
-          dessinerPortee(svg, notesPosees);
-          if (cases.every(c => c.classList.contains('pleine'))) verifierReponse(true, '');
-          else { dire('Bien placé ! Continue.', 'bien'); sonRecompense(); }
-        } else {
-          verifierReponse(false, 'Ce n’est pas le bon nom pour cette case.');
-        }
-      });
-    });
-    zone.appendChild(banque);
-    // Joue la mélodie une fois au départ
-    let temps = 0;
-    suite.forEach(p => {
-      const d = DUREES.noire;
-      setTimeout(() => jouerNote(midiDuPas(p), d), temps * 1000);
-      temps += d;
-    });
-  } else if (exoCourant.type === 'sax') {
-    consigne.textContent = 'Joue cette note sur ton saxophone';
-    dessinerPortee(svg, [{ x: 300, pas: pas, type: 'ronde' }]);
-    svg.classList.add('cible');
-    const bouton = creer('button', '', '🎙️ Activer le micro');
-    bouton.type = 'button';
-    bouton.addEventListener('click', () => activerMicroExo(bouton));
-    zone.appendChild(bouton);
-    document.getElementById('btn-passer').classList.remove('masque');
-    jouerNote(midiDuPas(pas), DUREES.ronde);
-  }
-}
-
-// Gère la réponse : points et récompense sonore, ou vie perdue avec un son doux.
-function verifierReponse(bonne, rappel) {
-  if (exoBloque) return;
-  if (bonne) {
-    exoBloque = true;
-    progres.xp += POINTS_BONNE_REPONSE;
-    afficherStats();
-    sauverProgres();
-    sonRecompense();
-    dire('Bravo ' + (reglages.prenom || '') + ' ! +' + POINTS_BONNE_REPONSE + ' points 🎉', 'bien');
-    confetti();
-    indexExo++;
-    setTimeout(() => {
-      if (indexExo >= exercices.length) finirLecon();
-      else lancerExercice();
-    }, DELAI_SUIVANT);
-  } else {
-    vies--;
-    afficherVies();
-    vibrer();
-    sonErreur();
-    const zone = document.getElementById('zone-exo');
-    zone.classList.add('secousse');
-    setTimeout(() => zone.classList.remove('secousse'), 400);
-    dire('Pas tout à fait. ' + rappel + ' ❤️', 'erreur');
-    if (vies <= 0) { exoBloque = true; setTimeout(echecLecon, DELAI_SUIVANT); }
-  }
-}
-
-// Petite pluie de confettis, avec les emojis de fête.
-function confetti() {
-  const emojis = ['🎉', '⭐', '🎶', '🎷', '✨'];
-  for (let i = 0; i < 14; i++) {
-    const c = creer('div', 'confetti', choisirAuHasard(emojis));
-    c.style.left = (Math.random() * 100) + 'vw';
-    c.style.animationDelay = (Math.random() * 0.3) + 's';
-    document.body.appendChild(c);
-    setTimeout(() => c.remove(), 2000);
-  }
+<div id="fenetre-ouvrir" class="fond-fenetre masque">
+  <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="t-ouvrir">
+    <div class="fenetre-entete"><h2 id="t-ouvrir">OUVRIR</h2><button type="button" class="btn-icone fermer" aria-label="Fermer">✕</button></div>
+    <div id="ouvrir-liste"></div>
+  </div>
+</div>
+
+<div id="toast" aria-live="assertive"></div>
+<div id="maj-dispo" class="masque" role="status"><span>Nouvelle version disponible !</span><button type="button" id="btn-maj" class="btn blanc petit">Mettre à jour</button></div>
+
+<!-- ===== SECTION : Contenu pédagogique (JSON séparé du moteur) =====
+     Notes : nom + octave (do4 = do grave du sax, sous la portée), # = dièse, b = bémol.
+     Durées : c = croche, n = noire, np = noire pointée, b = blanche, bp = blanche pointée, r = ronde. s = silence. -->
+<script type="application/json" id="contenu">
+{
+  "version": 2,
+  "chapitres": [
+    {"id":"c1","titre":"La portée","emoji":"🎼","couleur":["#58cc02","#58a700"],"resume":"Lignes, interlignes et clé de sol","sous":[
+      {"titre":"La portée","lecons":[
+        {"id":"c1l1","titre":"Cinq lignes","emoji":"✋",
+         "tuto":{"lignes":["La musique s’écrit sur une portée.","La portée a 5 lignes et 4 interlignes (les espaces entre les lignes).","On compte les lignes de bas en haut : la 1re ligne est tout en bas."],"repere":"5 lignes, 4 interlignes. On compte toujours depuis le bas !","montrer":["mi4","fa4","sol4","la4","si4","do5","re5","mi5","fa5"]},
+         "exos":[["qcm",{"q":"Combien de lignes a une portée ?","choix":["4","5","6"],"bonne":1}],["qcm",{"q":"Combien d’interlignes ?","choix":["3","4","5"],"bonne":1}],["qcm",{"q":"On compte les lignes…","choix":["de bas en haut","de haut en bas"],"bonne":0}],["ligne",{"notes":["mi4","fa4","sol4","la4","si4","do5","re5","mi5","fa5"],"n":4}]]},
+        {"id":"c1l2","titre":"Grave ou aigu","emoji":"🐦",
+         "tuto":{"lignes":["Plus une note est haute sur la portée, plus le son est aigu (comme un oiseau).","Plus elle est basse, plus le son est grave (comme un ours)."],"repere":"En haut = aigu 🐦 · En bas = grave 🐻","montrer":["do4","sol4","do5","sol5"]},
+         "exos":[["visuhaut",{"n":4}],["hautbas",{"n":4}]]}
+      ]},
+      {"titre":"La clé de sol","lecons":[
+        {"id":"c1l3","titre":"La clé de sol","emoji":"🔑",
+         "tuto":{"lignes":["Au début de la portée, il y a la clé de sol.","Elle s’enroule autour de la 2e ligne.","Cette ligne s’appelle Sol : c’est ton premier repère !"],"repere":"La clé de sol entoure la 2e ligne : c’est la ligne du Sol.","montrer":["sol4"]},
+         "exos":[["qcm",{"q":"Autour de quelle ligne s’enroule la clé de sol ?","choix":["1re ligne","2e ligne","3e ligne"],"bonne":1}],["nommer",{"notes":["sol4"],"n":2,"choix":"tous"}],["placer",{"notes":["sol4"],"n":3}]]}
+      ]}
+    ]},
+    {"id":"c2","titre":"Si, La, Sol au sax","emoji":"🎷","couleur":["#1cb0f6","#1899d6"],"resume":"Tes trois premières notes de saxophone","sous":[
+      {"titre":"Le Si","lecons":[
+        {"id":"c2l1","titre":"Le Si","emoji":"☝️",
+         "tuto":{"lignes":["Le Si est sur la 3e ligne : la ligne du milieu.","Au saxophone, c’est souvent la première note : un seul doigt, l’index de la main gauche !"],"repere":"Si = la ligne du milieu.","montrer":["sol4","si4"]},
+         "exos":[["nommer",{"notes":["si4","sol4"],"n":4,"choix":"pool"}],["placer",{"notes":["si4"],"n":2}],["ligne",{"notes":["si4","sol4","la4"],"n":2}]]}
+      ]},
+      {"titre":"Le La","lecons":[
+        {"id":"c2l2","titre":"Le La","emoji":"✌️",
+         "tuto":{"lignes":["Le La est dans l’interligne entre le Sol et le Si.","Au sax : index et majeur de la main gauche."],"repere":"Sol (ligne) – La (interligne) – Si (ligne) : on monte marche par marche.","montrer":["sol4","la4","si4"]},
+         "exos":[["nommer",{"notes":["sol4","la4","si4"],"n":5,"choix":"pool"}],["placer",{"notes":["la4","si4","sol4"],"n":3}]]}
+      ]},
+      {"titre":"Sol, La, Si","lecons":[
+        {"id":"c2l3","titre":"Lire en suite","emoji":"🧩",
+         "tuto":{"lignes":["Maintenant, lis plusieurs notes à la suite.","Glisse chaque nom dans la case sous sa note (ou touche le nom, puis la case)."],"repere":"Lis de gauche à droite, comme un livre.","montrer":["sol4","la4","si4","la4"]},
+         "exos":[["suite",{"notes":["sol4","la4","si4"],"long":3,"n":2}],["nommer",{"notes":["sol4","la4","si4"],"n":3,"choix":"pool"}]]},
+        {"id":"c2l4","titre":"À voix haute","emoji":"🗣️",
+         "tuto":{"lignes":["Lis la note à voix haute : l’appli t’écoute 🎤.","Dis seulement le nom : « Sol », « La », « Si ». Les autres mots sont ignorés.","Pas de micro ? Utilise les boutons."],"repere":"Parle clairement, comme si tu appelais un ami.","montrer":["si4","la4","sol4"]},
+         "exos":[["voix",{"notes":["sol4","la4","si4"],"n":5}]]},
+        {"id":"c2l5","titre":"Au saxophone","emoji":"🎷",
+         "tuto":{"lignes":["Prends ton saxophone et joue la note affichée.","L’aiguille montre si tu es trop haut ou trop bas.","Tiens la note jusqu’à ce que l’appli la valide."],"repere":"Si : index · La : index + majeur · Sol : index + majeur + annulaire (main gauche).","montrer":["si4","la4","sol4"]},
+         "exos":[["sax",{"notes":["si4","la4","sol4"],"n":4}]]},
+        {"id":"c2d","titre":"Défi Sol-La-Si","emoji":"🏆","defi":{"base":"nommer","notes":["sol4","la4","si4"],"duree":45,"objectif":12}}
+      ]}
+    ]},
+    {"id":"c3","titre":"Do et Ré aigus","emoji":"🚀","couleur":["#ce82ff","#a568cc"],"resume":"On monte au-dessus du Si","sous":[
+      {"titre":"Le Do aigu","lecons":[
+        {"id":"c3l1","titre":"Le Do aigu","emoji":"🎯",
+         "tuto":{"lignes":["Le Do aigu est dans le 3e interligne, juste au-dessus du Si.","Au sax : seulement le majeur de la main gauche."],"repere":"Si (ligne du milieu) → Do aigu (interligne au-dessus).","montrer":["si4","do5"]},
+         "exos":[["nommer",{"notes":["la4","si4","do5"],"n":5,"choix":"pool"}],["placer",{"notes":["do5","si4"],"n":3}]]}
+      ]},
+      {"titre":"Le Ré aigu","lecons":[
+        {"id":"c3l2","titre":"Le Ré aigu","emoji":"⛰️",
+         "tuto":{"lignes":["Le Ré aigu est sur la 4e ligne.","Au sax : clé d’octave avec le pouce gauche, et les six doigts posés."],"repere":"Do aigu (interligne) → Ré aigu (4e ligne).","montrer":["si4","do5","re5"]},
+         "exos":[["nommer",{"notes":["si4","do5","re5"],"n":5,"choix":"pool"}],["placer",{"notes":["re5","do5"],"n":3}]]}
+      ]},
+      {"titre":"Révision","lecons":[
+        {"id":"c3l3","titre":"Cinq notes","emoji":"🖐️",
+         "tuto":{"lignes":["Tu connais 5 notes : Sol, La, Si, Do, Ré.","Elles montent marche par marche : ligne, interligne, ligne…"],"repere":"Sol – La – Si – Do – Ré : 2e ligne → 4e ligne.","montrer":["sol4","la4","si4","do5","re5"]},
+         "exos":[["nommer",{"notes":["sol4","la4","si4","do5","re5"],"n":5,"choix":"tous"}],["suite",{"notes":["sol4","la4","si4","do5","re5"],"long":4,"n":2}],["voix",{"notes":["sol4","la4","si4","do5","re5"],"n":3}],["entendre",{"notes":["sol4","la4","si4","do5","re5"],"n":2}]]},
+        {"id":"c3d","titre":"Défi 5 notes","emoji":"🏆","defi":{"base":"nommer","notes":["sol4","la4","si4","do5","re5"],"duree":60,"objectif":15}}
+      ]}
+    ]},
+    {"id":"c4","titre":"La main droite","emoji":"🤚","couleur":["#ff9600","#cd7900"],"resume":"Fa, Mi, Ré et Do graves","sous":[
+      {"titre":"Fa et Mi","lecons":[
+        {"id":"c4l1","titre":"Fa et Mi","emoji":"🪜",
+         "tuto":{"lignes":["Le Fa est dans le 1er interligne, juste sous le Sol.","Le Mi est sur la 1re ligne, tout en bas.","Au sax : on ajoute les doigts de la main droite (index pour Fa, index + majeur pour Mi)."],"repere":"Mi (1re ligne) – Fa (1er interligne) – Sol (2e ligne).","montrer":["mi4","fa4","sol4"]},
+         "exos":[["nommer",{"notes":["mi4","fa4","sol4"],"n":5,"choix":"pool"}],["placer",{"notes":["fa4","mi4"],"n":3}]]}
+      ]},
+      {"titre":"Ré et Do graves","lecons":[
+        {"id":"c4l2","titre":"Ré et Do graves","emoji":"🐻",
+         "tuto":{"lignes":["Le Ré est juste sous la portée, collé à la 1re ligne.","Le Do grave a une petite ligne à lui : une ligne supplémentaire, comme un trait sous la portée.","Au sax : les six doigts pour le Ré, plus la grosse clé du petit doigt droit pour le Do."],"repere":"Do grave = la note barrée d’un petit trait sous la portée.","montrer":["do4","re4","mi4"]},
+         "exos":[["nommer",{"notes":["do4","re4","mi4","fa4"],"n":5,"choix":"pool"}],["placer",{"notes":["do4","re4"],"n":3}]]}
+      ]},
+      {"titre":"La gamme de Do","lecons":[
+        {"id":"c4l3","titre":"La gamme","emoji":"🌈",
+         "tuto":{"lignes":["Do Ré Mi Fa Sol La Si Do : c’est la gamme de Do.","Chaque note monte d’une marche : ligne, interligne, ligne, interligne…"],"repere":"Ligne – interligne – ligne : chaque note monte d’une marche.","montrer":["do4","re4","mi4","fa4","sol4","la4","si4","do5"]},
+         "exos":[["suite",{"notes":["do4","re4","mi4","fa4","sol4","la4","si4","do5"],"long":4,"n":2}],["nommer",{"notes":["do4","re4","mi4","fa4","sol4","la4","si4","do5"],"n":5,"choix":"tous"}],["voix",{"notes":["do4","re4","mi4","fa4","sol4","la4","si4"],"n":3}],["sax",{"notes":["re4","mi4","fa4","sol4"],"n":2}]]},
+        {"id":"c4d","titre":"Défi gamme","emoji":"🏆","defi":{"base":"nommer","notes":["do4","re4","mi4","fa4","sol4","la4","si4","do5","re5"],"duree":60,"objectif":16}}
+      ]}
+    ]},
+    {"id":"c5","titre":"Les rythmes","emoji":"🥁","couleur":["#ff4b4b","#ea2b2b"],"resume":"Durées des notes et silences","sous":[
+      {"titre":"Noire, blanche, ronde","lecons":[
+        {"id":"c5l1","titre":"Combien de temps ?","emoji":"⏳",
+         "tuto":{"lignes":["La forme d’une note dit combien de temps elle dure.","Noire = 1 temps (tête noire + tige).","Blanche = 2 temps (tête blanche + tige).","Ronde = 4 temps (tête blanche, sans tige)."],"repere":"Noire 1 · Blanche 2 · Ronde 4","rythme":[2,4,8]},
+         "exos":[["valeur",{"valeurs":[2,4,8],"n":6}]]}
+      ]},
+      {"titre":"Croches et points","lecons":[
+        {"id":"c5l2","titre":"Croche et point","emoji":"🏳️",
+         "tuto":{"lignes":["La croche dure ½ temps : elle a un petit drapeau.","Deux croches = une noire.","Un point après une note l’allonge de la moitié : blanche pointée = 3 temps."],"repere":"Croche ½ · Noire pointée 1 ½ · Blanche pointée 3","rythme":[1,1,3,1,6]},
+         "exos":[["valeur",{"valeurs":[1,2,3,4,6,8],"n":6}]]}
+      ]},
+      {"titre":"Les silences","lecons":[
+        {"id":"c5l3","titre":"Chut, on compte !","emoji":"🤫",
+         "tuto":{"lignes":["Un silence, c’est un moment où l’on ne joue pas… mais on compte quand même !","Pause = 4 temps · Demi-pause = 2 temps · Soupir = 1 temps · Demi-soupir = ½ temps."],"repere":"La pause pend sous la ligne (comme un chapeau retourné) ; la demi-pause est posée dessus.","silences":[8,4,2,1]},
+         "exos":[["silence",{"valeurs":[1,2,4,8],"n":6}]]}
+      ]},
+      {"titre":"Frapper le rythme","lecons":[
+        {"id":"c5l4","titre":"Tape le rythme","emoji":"👏",
+         "tuto":{"lignes":["Écoute le rythme, puis tape-le sur le gros bouton.","Le métronome compte d’abord 4 temps : prépare-toi !","Compte dans ta tête : 1, 2, 3, 4."],"repere":"Une noire = un battement de cœur tranquille.","rythme":[2,2,4]},
+         "exos":[["rythme",{"motifs":[[2,2,2,2],[4,2,2],[2,2,4],[4,4],[8]],"n":3}],["rythme",{"motifs":[[2,1,1,2,2],[1,1,2,4],[3,1,2,2],[6,2],[2,2,1,1,2]],"n":2}]]},
+        {"id":"c5d","titre":"Défi rythme","emoji":"🏆","defi":{"base":"valeur","valeurs":[1,2,3,4,6,8],"duree":45,"objectif":10}}
+      ]}
+    ]},
+    {"id":"c6","titre":"Les notes aiguës","emoji":"🦅","couleur":["#30a46c","#1f7a4f"],"resume":"En haut de la portée et au-dessus","sous":[
+      {"titre":"Mi et Fa aigus","lecons":[
+        {"id":"c6l1","titre":"Mi et Fa aigus","emoji":"🏔️",
+         "tuto":{"lignes":["Mi aigu : 4e interligne. Fa aigu : 5e ligne, tout en haut.","Au sax, garde la clé d’octave avec le pouce gauche."],"repere":"Ré (4e ligne) – Mi (4e interligne) – Fa (5e ligne).","montrer":["re5","mi5","fa5"]},
+         "exos":[["nommer",{"notes":["re5","mi5","fa5"],"n":5,"choix":"pool"}],["placer",{"notes":["mi5","fa5"],"n":3}]]}
+      ]},
+      {"titre":"Sol, La, Si aigus","lecons":[
+        {"id":"c6l2","titre":"Au-dessus","emoji":"☁️",
+         "tuto":{"lignes":["Au-dessus de la portée, on continue avec des petites lignes.","Sol aigu : posé sur la 5e ligne. La aigu : barré d’une petite ligne. Si aigu : juste au-dessus."],"repere":"Les notes du haut sont les mêmes qu’en bas, une octave plus haut : Sol, La, Si…","montrer":["fa5","sol5","la5","si5"]},
+         "exos":[["nommer",{"notes":["fa5","sol5","la5","si5"],"n":5,"choix":"pool"}],["placer",{"notes":["sol5","la5"],"n":3}]]}
+      ]},
+      {"titre":"Toute la portée","lecons":[
+        {"id":"c6l3","titre":"Toute la portée","emoji":"🌟",
+         "tuto":{"lignes":["Tu connais maintenant toutes les notes, du Do grave au Si aigu !","Utilise tes repères : Sol (2e ligne), Si (ligne du milieu), Do grave (petit trait)."],"repere":"Sol, Si et Do : tes trois phares pour ne jamais te perdre.","montrer":["do4","sol4","si4","do5","sol5"]},
+         "exos":[["nommer",{"notes":["do4","re4","mi4","fa4","sol4","la4","si4","do5","re5","mi5","fa5","sol5","la5","si5"],"n":8,"choix":"tous"}],["suite",{"notes":["do4","re4","mi4","fa4","sol4","la4","si4","do5","re5","mi5","fa5","sol5"],"long":4,"n":2}],["voix",{"notes":["do4","mi4","sol4","si4","re5","fa5","la5"],"n":4}],["sax",{"notes":["sol4","la4","si4","do5","re5"],"n":2}]]},
+        {"id":"c6d","titre":"Défi portée","emoji":"🏆","defi":{"base":"nommer","notes":["do4","re4","mi4","fa4","sol4","la4","si4","do5","re5","mi5","fa5","sol5","la5","si5"],"duree":60,"objectif":18}}
+      ]}
+    ]},
+    {"id":"c7","titre":"Dièses et bémols","emoji":"♯","couleur":["#6e56cf","#4f3ba8"],"resume":"Monter ou descendre d’un demi-ton","sous":[
+      {"titre":"Le dièse ♯","lecons":[
+        {"id":"c7l1","titre":"Le dièse","emoji":"⬆️",
+         "tuto":{"lignes":["Le dièse ♯ monte la note d’un demi-ton : un tout petit peu plus aigu.","Il s’écrit juste avant la note, sur la même ligne ou le même interligne.","Au sax, Fa♯ : comme Fa, mais avec le majeur droit au lieu de l’index."],"repere":"Dièse ♯ = une marche minuscule vers le haut.","montrer":["fa4","fa#4"]},
+         "exos":[["qcm",{"q":"Le dièse rend la note…","choix":["plus aiguë","plus grave"],"bonne":0}],["alter",{"notes":["fa#4","do#5","sol#4","fa#5"],"n":4}]]}
+      ]},
+      {"titre":"Le bémol ♭","lecons":[
+        {"id":"c7l2","titre":"Le bémol","emoji":"⬇️",
+         "tuto":{"lignes":["Le bémol ♭ descend la note d’un demi-ton : un tout petit peu plus grave.","Le Si♭ est très utilisé au saxophone."],"repere":"Bémol ♭ = une marche minuscule vers le bas (il ressemble à un petit b).","montrer":["si4","sib4"]},
+         "exos":[["qcm",{"q":"Le bémol rend la note…","choix":["plus aiguë","plus grave"],"bonne":1}],["alter",{"notes":["sib4","mib4","lab4","mib5"],"n":4}]]}
+      ]},
+      {"titre":"Le bécarre ♮","lecons":[
+        {"id":"c7l3","titre":"Le bécarre","emoji":"↩️",
+         "tuto":{"lignes":["Le bécarre ♮ annule un dièse ou un bémol : la note redevient normale.","Une altération compte jusqu’à la fin de la mesure."],"repere":"Bécarre ♮ = retour à la note normale.","montrer":["fa#4","fa4"]},
+         "exos":[["qcm",{"q":"Le bécarre…","choix":["annule le dièse ou le bémol","monte la note","descend la note"],"bonne":0}],["alter",{"notes":["fa#4","sib4","fa4","si4","do#5","mib5","do5"],"n":5}]]},
+        {"id":"c7d","titre":"Défi altérations","emoji":"🏆","defi":{"base":"alter","notes":["fa#4","sib4","fa4","si4","do#5","mib5","do5","sol#4","lab4"],"duree":45,"objectif":10}}
+      ]}
+    ]},
+    {"id":"c8","titre":"L’oreille","emoji":"👂","couleur":["#d6409f","#a42f79"],"resume":"Entendre, reconnaître, retrouver","sous":[
+      {"titre":"Aigu ou grave ?","lecons":[
+        {"id":"c8l1","titre":"Aigu ou grave ?","emoji":"🎧",
+         "tuto":{"lignes":["Écoute deux notes.","La 2e est-elle plus aiguë ⬆ ou plus grave ⬇ ?"],"repere":"Ferme les yeux pour mieux écouter.","montrer":["sol4","re5"]},
+         "exos":[["hautbas",{"n":6}]]}
+      ]},
+      {"titre":"Quelle note ?","lecons":[
+        {"id":"c8l2","titre":"La note mystère","emoji":"🕵️",
+         "tuto":{"lignes":["Écoute la note de référence, puis la note mystère.","Est-elle plus haute ou plus basse ? Trouve-la sur la portée !"],"repere":"Compare toujours avec la note de référence.","montrer":["sol4","la4","si4"]},
+         "exos":[["entendre",{"notes":["sol4","la4","si4"],"n":4}],["entendre",{"notes":["do4","mi4","sol4","do5"],"n":3}]]}
+      ]},
+      {"titre":"Petites mélodies","lecons":[
+        {"id":"c8l3","titre":"Dictée","emoji":"📝",
+         "tuto":{"lignes":["Écoute 3 notes, puis retrouve-les dans l’ordre avec les boutons de couleur.","Tu peux réécouter autant que tu veux."],"repere":"Chante dans ta tête avant de répondre.","montrer":["sol4","la4","si4"]},
+         "exos":[["dictee",{"notes":["sol4","la4","si4"],"long":3,"n":3}],["dictee",{"notes":["do4","re4","mi4","fa4","sol4"],"long":3,"n":2}]]},
+        {"id":"c8d","titre":"Défi oreille","emoji":"🏆","defi":{"base":"hautbas","duree":45,"objectif":12}}
+      ]}
+    ]}
+  ],
+  "morceaux": [
+    {"id":"m1","titre":"Petits pains chauds","origine":"Comptine anglaise traditionnelle","niveau":1,"tempo":92,"temps":4,
+     "notes":"si4/n la4/n sol4/b | si4/n la4/n sol4/b | sol4/c sol4/c sol4/c sol4/c la4/c la4/c la4/c la4/c | si4/n la4/n sol4/b"},
+    {"id":"m2","titre":"Marie avait un petit agneau","origine":"Comptine américaine (1830)","niveau":1,"tempo":100,"temps":4,
+     "notes":"mi4/n re4/n do4/n re4/n | mi4/n mi4/n mi4/b | re4/n re4/n re4/b | mi4/n sol4/n sol4/b | mi4/n re4/n do4/n re4/n | mi4/n mi4/n mi4/n mi4/n | re4/n re4/n mi4/n re4/n | do4/r"},
+    {"id":"m3","titre":"Ode à la joie","origine":"L. van Beethoven (1824)","niveau":2,"tempo":100,"temps":4,
+     "notes":"mi4/n mi4/n fa4/n sol4/n | sol4/n fa4/n mi4/n re4/n | do4/n do4/n re4/n mi4/n | mi4/np re4/c re4/b | mi4/n mi4/n fa4/n sol4/n | sol4/n fa4/n mi4/n re4/n | do4/n do4/n re4/n mi4/n | re4/np do4/c do4/b"},
+    {"id":"m4","titre":"Ah ! vous dirai-je, maman","origine":"Chanson française traditionnelle","niveau":2,"tempo":100,"temps":4,
+     "notes":"do4/n do4/n sol4/n sol4/n | la4/n la4/n sol4/b | fa4/n fa4/n mi4/n mi4/n | re4/n re4/n do4/b | sol4/n sol4/n fa4/n fa4/n | mi4/n mi4/n re4/b | sol4/n sol4/n fa4/n fa4/n | mi4/n mi4/n re4/b | do4/n do4/n sol4/n sol4/n | la4/n la4/n sol4/b | fa4/n fa4/n mi4/n mi4/n | re4/n re4/n do4/b"},
+    {"id":"m5","titre":"Au clair de la lune","origine":"Chanson française traditionnelle","niveau":2,"tempo":96,"temps":4,
+     "notes":"do5/n do5/n do5/n re5/n | mi5/b re5/b | do5/n mi5/n re5/n re5/n | do5/r | do5/n do5/n do5/n re5/n | mi5/b re5/b | do5/n mi5/n re5/n re5/n | do5/r | re5/n re5/n re5/n re5/n | la4/b la4/b | re5/n do5/n si4/n la4/n | sol4/r | do5/n do5/n do5/n re5/n | mi5/b re5/b | do5/n mi5/n re5/n re5/n | do5/r"},
+    {"id":"m6","titre":"Frère Jacques","origine":"Chanson française traditionnelle","niveau":3,"tempo":100,"temps":4,
+     "notes":"sol4/n la4/n si4/n sol4/n | sol4/n la4/n si4/n sol4/n | si4/n do5/n re5/b | si4/n do5/n re5/b | re5/c mi5/c re5/c do5/c si4/n sol4/n | re5/c mi5/c re5/c do5/c si4/n sol4/n | sol4/n re4/n sol4/b | sol4/n re4/n sol4/b"},
+    {"id":"m7","titre":"Le pont de Londres","origine":"Comptine anglaise traditionnelle","niveau":3,"tempo":100,"temps":4,
+     "notes":"sol4/np la4/c sol4/n fa4/n | mi4/n fa4/n sol4/b | re4/n mi4/n fa4/b | mi4/n fa4/n sol4/b | sol4/np la4/c sol4/n fa4/n | mi4/n fa4/n sol4/b | re4/b sol4/b | mi4/n do4/bp"},
+    {"id":"m8","titre":"Vive le vent (refrain)","origine":"J. Pierpont (1857), domaine public","niveau":3,"tempo":120,"temps":4,
+     "notes":"mi4/n mi4/n mi4/b | mi4/n mi4/n mi4/b | mi4/n sol4/n do4/np re4/c | mi4/r | fa4/n fa4/n fa4/np fa4/c | fa4/n mi4/n mi4/n mi4/c mi4/c | mi4/n re4/n re4/n mi4/n | re4/b sol4/b | mi4/n mi4/n mi4/b | mi4/n mi4/n mi4/b | mi4/n sol4/n do4/np re4/c | mi4/r | fa4/n fa4/n fa4/np fa4/c | fa4/n mi4/n mi4/n mi4/c mi4/c | sol4/n sol4/n fa4/n re4/n | do4/r"},
+    {"id":"m9","titre":"Joyeux anniversaire","origine":"M. et P. Hill (1893), domaine public","niveau":4,"tempo":100,"temps":3,
+     "notes":"sol4/c sol4/c la4/n sol4/n | do5/n si4/b | sol4/c sol4/c la4/n sol4/n | re5/n do5/b | sol4/c sol4/c sol5/n mi5/n | do5/n si4/n la4/n | fa5/c fa5/c mi5/n do5/n | re5/n do5/b"},
+    {"id":"m10","titre":"Oh when the saints","origine":"Gospel traditionnel","niveau":4,"tempo":112,"temps":4,
+     "notes":"s/n do4/n mi4/n fa4/n | sol4/r | s/n do4/n mi4/n fa4/n | sol4/r | s/n do4/n mi4/n fa4/n | sol4/b mi4/b | do4/b mi4/b | re4/r | s/n mi4/n mi4/n re4/n | do4/bp do4/n | mi4/b sol4/n sol4/n | fa4/r | s/n do4/n mi4/n fa4/n | sol4/b mi4/b | do4/b re4/b | do4/r"},
+    {"id":"m11","titre":"La gamme de Do","origine":"Exercice","niveau":1,"tempo":80,"temps":4,
+     "notes":"do4/n re4/n mi4/n fa4/n | sol4/n la4/n si4/n do5/n | do5/n si4/n la4/n sol4/n | fa4/n mi4/n re4/b | do4/r"}
+  ]
 }
-
-/* ===== SECTION : Leçons (préparation, tuto, fin, échec) ===== */
-
-// Prépare les exercices d’une leçon (tirés au hasard, mélangés).
-function preparerExercices(lecon) {
-  const liste = [];
-  lecon.exos.forEach(ex => {
-    for (let i = 0; i < ex.n; i++) {
-      const item = { type: ex.type };
-      if (ex.type === 'suite') {
-        // Mélodie par petits sauts (de 1 à 2 pas), dans le pool
-        const suite = [choisirAuHasard(ex.pool)];
-        while (suite.length < ex.longueur) {
-          const dernier = suite[suite.length - 1];
-          suite.push(Math.max(ex.pool[0], Math.min(ex.pool[ex.pool.length - 1], dernier + choisirAuHasard([-2, -1, 1, 2]))));
-        }
-        item.suite = suite;
-      } else {
-        item.pas = choisirAuHasard(ex.pool);
-      }
-      liste.push(item);
-    }
-  });
-  for (let i = liste.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [liste[i], liste[j]] = [liste[j], liste[i]];
-  }
-  return liste;
-}
-
-// Affiche le tuto d’une leçon avant de la commencer.
-function afficherTuto(index) {
-  if (!leconDebloquee(index)) return;
-  leconEnTuto = index;
-  const lecon = LECONS[index];
-  document.getElementById('tuto-titre').textContent = lecon.emoji + ' ' + lecon.titre;
-  const liste = document.getElementById('tuto-etapes');
-  while (liste.firstChild) liste.removeChild(liste.firstChild);
-  lecon.tuto.etapes.forEach(t => liste.appendChild(creer('li', '', t)));
-  document.getElementById('tuto-repere').textContent = '📌 ' + lecon.tuto.repere;
-  montrerVue('tuto');
-}
-
-// Lance la leçon affichée dans le tuto.
-function lancerLecon() {
-  const index = leconEnTuto;
-  if (index === null || !leconDebloquee(index)) return;
-  indexLecon = index;
-  leconEnCours = LECONS[index];
-  exercices = preparerExercices(leconEnCours);
-  indexExo = 0;
-  vies = VIES_MAX;
-  afficherVies();
-  majSerie();
-  afficherStats();
-  montrerVue('exo');
-  lancerExercice();
-}
-
-// Fin de leçon : étoiles selon les vies restantes, puis retour au parcours.
-function finirLecon() {
-  const etoiles = vies >= 3 ? 3 : vies === 2 ? 2 : 1;
-  const ancien = progres.faites[leconEnCours.id] || 0;
-  if (etoiles > ancien) progres.faites[leconEnCours.id] = etoiles;
-  progres.xp += 20;
-  sauverProgres();
-  afficherStats();
-  sonRecompense();
-  confetti();
-  const nom = reglages.prenom ? reglages.prenom + ', ' : '';
-  dire(nom + 'leçon terminée ! ' + '⭐'.repeat(etoiles) + ' Bravo ! 🎉', 'bien');
-  setTimeout(() => montrerVue('parcours'), 2200);
-  setTimeout(() => { if (!exoBloque) proposerInstallation(); }, DELAI_PROPOSITION);
-}
-
-// Échec : plus de vies. L’élève peut recommencer la leçon.
-function echecLecon() {
-  dire('Plus de vies pour cette fois. Tu peux recommencer, tu vas y arriver !', 'erreur');
-  setTimeout(() => montrerVue('parcours'), 2200);
-}
-
-// Dessine la carte des leçons en bulles, avec verrou et étoiles.
-function afficherCarte() {
-  const carte = document.getElementById('carte-lecons');
-  while (carte.firstChild) carte.removeChild(carte.firstChild);
-  LECONS.forEach((lecon, i) => {
-    const ouverte = leconDebloquee(i);
-    const etoiles = progres.faites[lecon.id] || 0;
-    const bloc = creer('div', '');
-    bloc.style.textAlign = 'center';
-    bloc.style.transform = 'translateX(' + (i % 2 ? 60 : -60) + 'px)';
-    const bouton = creer('button', 'lecon' + (ouverte ? '' : ' verrou'), lecon.emoji);
-    bouton.type = 'button';
-    bouton.style.background = ouverte ? lecon.couleur : '';
-    bouton.setAttribute('aria-label', 'Leçon ' + (i + 1) + ' : ' + lecon.titre + (ouverte ? '' : ', verrouillée'));
-    bouton.disabled = !ouverte;
-    bouton.addEventListener('click', () => afficherTuto(i));
-    if (etoiles > 0) bouton.appendChild(creer('span', 'etoiles', '⭐'.repeat(etoiles)));
-    bloc.appendChild(bouton);
-    bloc.appendChild(creer('div', 'lecon-titre', (i + 1) + '. ' + lecon.titre));
-    carte.appendChild(bloc);
-  });
-}
-
-/* ===== SECTION : Bac à sable (jeu libre) ===== */
-
-// Redessine le bac à sable.
-function rafraichirSable() {
-  const notes = [];
-  notesSable.forEach((n, k) => { if (n) notes.push({ x: X_PREMIERE_NOTE + k * ESPACE_NOTES, pas: n.pas, type: n.type }); });
-  dessinerPortee(document.getElementById('portee-sable'), notes);
-  const legende = notesSable.filter(Boolean).map(n => nomDuPas(n.pas) + ' (' + n.type + ')');
-  document.getElementById('legende-sable').textContent = legende.length ? legende.join(' · ') : 'Portée vide : touche-la pour commencer !';
-}
-
-// Case et pas touchés dans le bac à sable, ou null.
-function positionSable(e) {
-  const svg = document.getElementById('portee-sable');
-  const r = svg.getBoundingClientRect();
-  if (r.width === 0) return null;
-  const xV = (e.clientX - r.left) * (600 / r.width);
-  const k = Math.round((xV - X_PREMIERE_NOTE) / ESPACE_NOTES);
-  if (k < 0 || k >= NB_CASES_SABLE) return null;
-  const pas = pasAuPoint(svg, e.clientX, e.clientY);
-  return pas === null ? null : { k: k, pas: pas };
-}
-
-// Début du toucher : pose, gomme, ou appui long pour effacer.
-function debutSable(e) {
-  if (jeuEnCours) return;
-  const p = positionSable(e);
-  if (!p) return;
-  const existante = notesSable[p.k];
-  if (modeGomme) { if (existante) { notesSable[p.k] = null; vibrer(); rafraichirSable(); } return; }
-  if (!existante) {
-    notesSable[p.k] = { pas: p.pas, type: 'noire' };
-    rafraichirSable();
-    jouerNote(midiDuPas(p.pas), DUREES.noire);
-    return;
-  }
-  appuiCase = p.k;
-  appuiLong = setTimeout(() => {
-    notesSable[appuiCase] = null;
-    appuiLong = null;
-    appuiCase = -1;
-    vibrer();
-    rafraichirSable();
-  }, DELAI_APPUI_LONG);
-}
-
-// Fin du toucher : un appui court change la valeur de la note et la joue.
-function finSable() {
-  if (appuiLong === null) return;
-  clearTimeout(appuiLong);
-  appuiLong = null;
-  const note = notesSable[appuiCase];
-  if (note) {
-    const suite = { noire: 'blanche', blanche: 'ronde', ronde: 'noire' };
-    note.type = suite[note.type];
-    rafraichirSable();
-    jouerNote(midiDuPas(note.pas), DUREES[note.type]);
-  }
-  appuiCase = -1;
-}
-
-// Annule l’appui long si le doigt quitte la portée.
-function annulerSable() {
-  if (appuiLong !== null) { clearTimeout(appuiLong); appuiLong = null; appuiCase = -1; }
-}
-
-// Joue toutes les notes du bac à sable, de gauche à droite.
-function jouerPartition() {
-  if (jeuEnCours) return;
-  if (!notesSable.some(Boolean)) { document.getElementById('legende-sable').textContent = 'Pose d’abord une note !'; return; }
-  jeuEnCours = true;
-  let temps = 0;
-  notesSable.forEach(n => {
-    if (!n) return;
-    const d = DUREES[n.type];
-    setTimeout(() => jouerNote(midiDuPas(n.pas), d), temps * 1000);
-    temps += d;
-  });
-  setTimeout(() => { jeuEnCours = false; }, temps * 1000 + 300);
-}
-
-// Active ou désactive la gomme.
-function basculerGomme() {
-  modeGomme = !modeGomme;
-  const b = document.getElementById('btn-gomme');
-  b.setAttribute('aria-pressed', modeGomme ? 'true' : 'false');
-  b.textContent = modeGomme ? '🧽 Gomme activée' : '🧽 Gomme';
-}
-
-/* ===== SECTION : Micro et accordeur (saxophone) ===== */
-
-// Demande le micro après un geste de l’élève, puis prépare l’analyse.
-async function assurerMicro() {
-  if (flux) return true;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
-  try {
-    flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const c = obtenirAudio();
-    if (!c) return false;
-    const source = c.createMediaStreamSource(flux);
-    analyseur = c.createAnalyser();
-    analyseur.fftSize = 2048;
-    source.connect(analyseur);
-    return true;
-  } catch (e) {
-    flux = null;
-    return false;
-  }
-}
-
-// Trouve la fréquence fondamentale d’un bloc de son (autocorrélation), en prenant le premier pic.
-function detecterFrequence(tampon, frequenceEchantillon) {
-  let energie = 0;
-  for (let i = 0; i < tampon.length; i++) energie += tampon[i] * tampon[i];
-  if (Math.sqrt(energie / tampon.length) < SEUIL_VOLUME || energie === 0) return null;
-  const decalageMin = Math.floor(frequenceEchantillon / 1200);
-  const decalageMax = Math.min(Math.floor(frequenceEchantillon / 60), Math.floor(tampon.length / 2));
-  const correlations = [];
-  let maxCorr = 0;
-  for (let d = decalageMin; d <= decalageMax; d++) {
-    let somme = 0;
-    for (let i = 0; i < tampon.length - d; i++) somme += tampon[i] * tampon[i + d];
-    correlations[d] = somme;
-    if (somme > maxCorr) maxCorr = somme;
-  }
-  for (let d = decalageMin + 1; d < decalageMax; d++) {
-    if (correlations[d] > 0.9 * maxCorr && correlations[d] >= correlations[d - 1] && correlations[d] >= correlations[d + 1]) {
-      if (correlations[d] / energie < 0.5) return null;
-      return frequenceEchantillon / d;
-    }
-  }
-  return null;
-}
-
-// Boucle d’analyse : affiche la note, place l’aiguille et valide les exercices « sax ».
-function boucleAnalyse() {
-  if (!boucleActive || !analyseur || !ctxAudio) return;
-  const tampon = new Float32Array(analyseur.fftSize);
-  analyseur.getFloatTimeDomainData(tampon);
-  const f = detecterFrequence(tampon, ctxAudio.sampleRate);
-  if (f) {
-    const midiExact = 69 + 12 * Math.log2(f / 440) + DECALAGE_ALTO;
-    const midiProche = Math.round(midiExact);
-    const cents = Math.max(-50, Math.min(50, (midiExact - midiProche) * 100));
-    afficherAccordeur(midiProche, cents);
-    verifierSax(midiProche, cents);
-  } else {
-    imagesJuste = 0;
-  }
-  requestAnimationFrame(boucleAnalyse);
-}
-
-// Affiche le nom de la note et place l’aiguille (−50 à +50 cents).
-function afficherAccordeur(midiEcrit, cents) {
-  document.getElementById('nom-accord').textContent = nomDuMidi(midiEcrit);
-  document.getElementById('aiguille').style.transform = 'rotate(' + (cents / 50 * 45).toFixed(1) + 'deg)';
-  document.getElementById('legende-accord').textContent = Math.abs(cents) <= TOLERANCE_CENTS ? 'Juste !' : (cents < 0 ? 'Un peu trop grave' : 'Un peu trop aigu');
-}
-
-// Pendant un exercice « sax » : valide si la note est juste et tenue quelques images.
-function verifierSax(midiEcrit, cents) {
-  if (!exoCourant || exoCourant.type !== 'sax' || exoBloque) return;
-  if (pasDuMidi(midiEcrit) === exoCourant.pas && Math.abs(cents) <= TOLERANCE_CENTS) {
-    imagesJuste++;
-    if (imagesJuste >= IMAGES_STABLES) {
-      boucleActive = false;
-      verifierReponse(true, '');
-    }
-  } else {
-    imagesJuste = 0;
-  }
-}
-
-// Bouton du micro dans un exercice « sax ».
-async function activerMicroExo(bouton) {
-  const ok = await assurerMicro();
-  if (!ok) { dire('Le micro est refusé ou indisponible. Tu peux passer.', 'erreur'); return; }
-  bouton.textContent = '🎙️ Micro actif : joue la note !';
-  boucleActive = true;
-  boucleAnalyse();
-}
-
-// Passe un exercice « sax » sans micro (sans points).
-function passerExercice() {
-  if (exoBloque) return;
-  boucleActive = false;
-  exoBloque = true;
-  indexExo++;
-  dire('Exercice passé.', '');
-  setTimeout(() => { if (indexExo >= exercices.length) finirLecon(); else lancerExercice(); }, DELAI_SUIVANT);
-}
-
-// Bouton micro de la vue Accordeur.
-async function activerMicroAccord(bouton) {
-  const ok = await assurerMicro();
-  if (!ok) { document.getElementById('legende-accord').textContent = 'Micro refusé ou indisponible.'; return; }
-  bouton.textContent = '🎙️ Micro actif';
-  boucleActive = true;
-  boucleAnalyse();
-}
-
-/* ===== SECTION : Réglages (formulaire, sons, fichier importé) ===== */
-
-// Remplit le formulaire des réglages avec les valeurs actuelles.
-function remplirReglages() {
-  document.getElementById('reglage-prenom').value = reglages.prenom;
-  document.getElementById('reglage-main').value = reglages.main;
-  document.getElementById('choix-instrument').value = reglages.instrument;
-  document.getElementById('sr-attaque').value = reglages.synth.attaque;
-  document.getElementById('sr-filtre').value = reglages.synth.filtre;
-  document.getElementById('sr-vibrato').value = reglages.synth.vibrato;
-  document.getElementById('sr-souffle').value = reglages.synth.souffle;
-  document.getElementById('sr-volume').value = reglages.synth.volume;
-  document.getElementById('note-fichier').value = String(reglages.noteFichier);
-  const etat = echantillons[reglages.instrument] ? 'Ton fichier est chargé pour cet instrument.' : 'Aucun fichier pour cet instrument : le son de synthèse est utilisé.';
-  document.getElementById('etat-fichier').textContent = etat;
-}
-
-// Remplit la liste des notes du fichier son (do3 à si5, en son réel).
-function remplirNotesFichier() {
-  const liste = document.getElementById('note-fichier');
-  for (let midi = 48; midi <= 83; midi++) {
-    const option = creer('option', '', nomDuMidi(midi));
-    option.value = String(midi);
-    liste.appendChild(option);
-  }
-}
-
-// Enregistre un réglage modifié et met à jour le son.
-function changerReglage(cle, valeur) {
-  reglages[cle] = valeur;
-  sauverReglages();
-}
-
-// Charge le fichier son choisi par l’élève, en mémoire seulement, pour l’instrument choisi.
-async function importerFichierSon(fichier) {
-  const c = obtenirAudio();
-  if (!c || !fichier) return;
-  try {
-    const tampon = await fichier.arrayBuffer();
-    echantillons[reglages.instrument] = await c.decodeAudioData(tampon);
-    document.getElementById('etat-fichier').textContent = 'Fichier chargé : ' + fichier.name;
-  } catch (e) {
-    document.getElementById('etat-fichier').textContent = 'Ce fichier ne peut pas être lu. Essaie un autre format (WAV ou MP3).';
-  }
-}
-
-// Joue la note de test de l’instrument choisi.
-function testerSon() {
-  jouerNote(midiDuPas(32), DUREES.noire);
-}
-
-/* ===== SECTION : Installation (fenêtre, Android et iPhone) ===== */
-
-// Indique si l’appli tourne déjà comme application installée.
-function estDejaInstallee() {
-  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-}
-
-// Indique si l’appareil est un iPhone ou un iPad.
-function estIOS() {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
-
-// La fenêtre peut être proposée : pas de « ne plus proposer », pas de rappel en attente.
-function fenetreAutorisee() {
-  const choix = lireStockage(CLE_INSTALLATION);
-  if (!choix) return true;
-  if (choix === 'jamais') return false;
-  const jusqua = parseInt(choix, 10);
-  return !isNaN(jusqua) && Date.now() > jusqua;
-}
-
-// Ouvre la fenêtre d’installation avec les étapes adaptées à l’appareil.
-function ouvrirInstallation() {
-  if (estDejaInstallee()) return;
-  const ios = document.getElementById('etapes-ios');
-  const autre = document.getElementById('etapes-autre');
-  const bouton = document.getElementById('btn-installer-maintenant');
-  ios.classList.toggle('masque', !estIOS());
-  bouton.classList.toggle('masque', estIOS() || !invitePourInstaller);
-  autre.classList.toggle('masque', estIOS() || !!invitePourInstaller);
-  document.getElementById('fenetre-installation').classList.remove('masque');
-  bouton.focus();
-}
-
-// Ferme la fenêtre d’installation.
-function fermerInstallation() {
-  document.getElementById('fenetre-installation').classList.add('masque');
-}
-
-// Propose l’installation après une victoire, si l’élève l’accepte encore.
-function proposerInstallation() {
-  if (fenetreAutorisee() && !estDejaInstallee()) ouvrirInstallation();
-}
-
-// Enregistre le service worker (hors ligne) ; une erreur ne bloque pas l’appli.
-function enregistrerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* hors ligne impossible ici */ }
-}
-
-/* ===== SECTION : Plein écran, menu et navigation ===== */
-
-// Bascule le plein écran après un geste de l’élève.
-function basculerPleinEcran() {
-  const doc = document;
-  try {
-    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
-      (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
-    } else {
-      const el = doc.documentElement;
-      (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-    }
-  } catch (e) {
-    dire('Le plein écran n’est pas possible ici. Installe l’appli sur l’écran d’accueil.', 'erreur');
-  }
-}
-
-// Masque le bouton plein écran si l’appareil ne le permet pas (iPhone).
-function preparerPleinEcran() {
-  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
-    document.getElementById('btn-plein-ecran').classList.add('masque');
-  }
-}
-
-// Ouvre ou ferme le menu sur téléphone.
-function basculerMenu() {
-  const ouvert = document.getElementById('menu').classList.toggle('ouvert');
-  document.getElementById('btn-menu').setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-}
-
-// Affiche une vue et masque les autres.
-function montrerVue(nom) {
-  const vues = { accueil: 'vue-accueil', parcours: 'vue-parcours', tuto: 'vue-tuto', exo: 'vue-exo', reperes: 'vue-reperes',
-    sable: 'vue-sable', accord: 'vue-accord', reglages: 'vue-reglages', apropos: 'vue-apropos' };
-  Object.values(vues).forEach(id => document.getElementById(id).classList.add('masque'));
-  document.getElementById(vues[nom]).classList.remove('masque');
-  document.getElementById('menu').classList.remove('ouvert');
-  document.getElementById('btn-menu').setAttribute('aria-expanded', 'false');
-  // Arrêt de l’analyse du micro hors exercices et accordeur
-  if (nom !== 'exo' && nom !== 'accord') boucleActive = false;
-  if (nom === 'parcours') { exoCourant = null; afficherStats(); afficherCarte(); }
-  if (nom === 'sable') sableRafraichir();
-  if (nom === 'reglages') remplirReglages();
-}
-
-// Première visite : demande le prénom et la main ; ensuite, le parcours s’ouvre directement.
-function premierAccueil() {
-  if (reglages.prenom) { montrerVue('parcours'); return; }
-  document.getElementById('choix-main-accueil').value = reglages.main;
-  montrerVue('accueil');
-}
-
-// Valide le prénom et la main de la page d’accueil.
-function validerAccueil() {
-  const prenom = document.getElementById('saisie-prenom').value.trim();
-  if (!prenom) { document.getElementById('saisie-prenom').focus(); return; }
-  reglages.prenom = prenom.slice(0, 20);
-  reglages.main = document.getElementById('choix-main-accueil').value;
-  sauverReglages();
-  montrerVue('parcours');
-}
-
-/* ===== SECTION : Gestion d’erreur globale ===== */
-
-// Message simple à l’élève en cas d’erreur imprévue, sans détail technique.
-function gererErreurGlobale() {
-  const message = 'Un problème est survenu, recommence (rafraîchis la page).';
-  const montrer = () => { try { dire(message, 'erreur'); } catch (e) { /* zone absente */ } };
-  window.addEventListener('error', montrer);
-  window.addEventListener('unhandledrejection', montrer);
-}
-
-/* ===== SECTION : Démarrage et écouteurs ===== */
-
-// Branche les boutons, charge les réglages et la progression, puis affiche l’accueil ou le parcours.
-function demarrer() {
-  gererErreurGlobale();
-  chargerReglages();
-  chargerProgres();
-  remplirNotesFichier();
-  afficherStats();
-
-  // Menu
-  document.getElementById('btn-menu').addEventListener('click', basculerMenu);
-  document.querySelectorAll('#menu button[data-vue]').forEach(b => b.addEventListener('click', () => montrerVue(b.dataset.vue)));
-  document.getElementById('btn-plein-ecran').addEventListener('click', basculerPleinEcran);
-  preparerPleinEcran();
-
-  // Accueil
-  document.getElementById('btn-commencer').addEventListener('click', validerAccueil);
-  document.getElementById('saisie-prenom').addEventListener('keydown', (e) => { if (e.key === 'Enter') validerAccueil(); });
-
-  // Tuto et leçon
-  document.getElementById('btn-tuto-go').addEventListener('click', lancerLecon);
-  document.getElementById('btn-tuto-retour').addEventListener('click', () => montrerVue('parcours'));
-  document.getElementById('btn-quitter').addEventListener('click', () => montrerVue('parcours'));
-  document.getElementById('btn-ecouter-exo').addEventListener('click', () => { if (exoCourant && exoCourant.pas) jouerNote(midiDuPas(exoCourant.pas), DUREES.ronde); });
-  document.getElementById('btn-passer').addEventListener('click', passerExercice);
-
-  // Bac à sable (défini dans bac-a-sable.js)
-  sableInitialiser();
-
-  // Accordeur
-  document.getElementById('btn-micro').addEventListener('click', (e) => activerMicroAccord(e.currentTarget));
-
-  // Réglages : chaque modification est enregistrée tout de suite
-  document.getElementById('reglage-prenom').addEventListener('change', (e) => { reglages.prenom = e.target.value.trim().slice(0, 20); sauverReglages(); afficherStats(); });
-  document.getElementById('reglage-main').addEventListener('change', (e) => changerReglage('main', e.target.value));
-  document.getElementById('choix-instrument').addEventListener('change', (e) => { changerReglage('instrument', e.target.value); remplirReglages(); });
-  document.getElementById('sr-attaque').addEventListener('input', (e) => { reglages.synth.attaque = parseFloat(e.target.value); sauverReglages(); });
-  document.getElementById('sr-filtre').addEventListener('input', (e) => { reglages.synth.filtre = parseFloat(e.target.value); sauverReglages(); });
-  document.getElementById('sr-vibrato').addEventListener('input', (e) => { reglages.synth.vibrato = parseFloat(e.target.value); sauverReglages(); });
-  document.getElementById('sr-souffle').addEventListener('input', (e) => { reglages.synth.souffle = parseFloat(e.target.value); sauverReglages(); });
-  document.getElementById('sr-volume').addEventListener('input', (e) => { reglages.synth.volume = parseFloat(e.target.value); sauverReglages(); });
-  document.getElementById('fichier-son').addEventListener('change', (e) => importerFichierSon(e.target.files[0]));
-  document.getElementById('note-fichier').addEventListener('change', (e) => changerReglage('noteFichier', parseInt(e.target.value, 10)));
-  document.getElementById('btn-retirer-son').addEventListener('click', () => {
-    delete echantillons[reglages.instrument];
-    remplirReglages();
-  });
-  document.getElementById('btn-tester-son').addEventListener('click', testerSon);
-
-  // Installation
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    invitePourInstaller = e;
-    document.getElementById('btn-installer-nav').classList.remove('masque');
-  });
-  window.addEventListener('appinstalled', () => {
-    invitePourInstaller = null;
-    fermerInstallation();
-    document.getElementById('btn-installer-nav').classList.add('masque');
-    document.getElementById('btn-installer-apropos').classList.add('masque');
-  });
-  document.getElementById('btn-installer-nav').addEventListener('click', ouvrirInstallation);
-  document.getElementById('btn-installer-apropos').addEventListener('click', ouvrirInstallation);
-  document.getElementById('btn-installer-maintenant').addEventListener('click', async () => {
-    if (!invitePourInstaller) return;
-    invitePourInstaller.prompt();
-    try { await invitePourInstaller.userChoice; } catch (e) { /* choix non disponible */ }
-    invitePourInstaller = null;
-    fermerInstallation();
-  });
-  document.getElementById('btn-fermer-install').addEventListener('click', fermerInstallation);
-  document.getElementById('btn-plus-tard').addEventListener('click', () => {
-    ecrireStockage(CLE_INSTALLATION, String(Date.now() + DELAI_PLUS_TARD));
-    fermerInstallation();
-  });
-  document.getElementById('btn-ne-plus').addEventListener('click', () => {
-    ecrireStockage(CLE_INSTALLATION, 'jamais');
-    fermerInstallation();
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerInstallation(); });
-  if (estDejaInstallee()) {
-    document.getElementById('btn-installer-nav').classList.add('masque');
-    document.getElementById('btn-installer-apropos').classList.add('masque');
-  }
-
-  enregistrerServiceWorker();
-  premierAccueil();
-}
-
-demarrer();
 </script>
+
+<script src="js/outils.js"></script>
+<script src="js/musique.js"></script>
+<script src="js/portee.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/lecteur.js"></script>
+<script src="js/micro.js"></script>
+<script src="js/exercices.js"></script>
+<script src="js/parcours.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/sable.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
